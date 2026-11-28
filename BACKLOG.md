@@ -15,7 +15,7 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] My words, Dictionary and Phrases, with known words marked
 - [x] Spaced-repetition review and "Quiz my words"
 - [x] Optional Supabase sign-in and sync
-- [ ] Hand-check every word and phrase in `js/data.js` with someone fluent (Mum, Dad or Nani?)
+- [ ] Hand-check every word and phrase in `js/data.js` with someone fluent (Mum, Dad or Aji?)
 
 ## Phase 2 — Motivation and feedback
 

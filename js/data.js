@@ -43,8 +43,9 @@ const SECTIONS = [
     ]
   },
   {
-    id: "nani", hi: "नानी से बात", en: "Talking to Nani", kind: "phrase",
+    id: "aji", hi: "आजी से बात", en: "Talking to Aji", kind: "phrase",
     items: [
+      ["आजी, आप कैसी हैं?", "Aji, aap kaisi hain?", "Aji, how are you?"],
       ["खाना खाया?", "khaana khaaya?", "Have you eaten?"],
       ["हाँ, मैंने खा लिया", "haan, maine kha liya", "Yes, I’ve eaten"],
       ["आपकी तबीयत कैसी है?", "aapki tabiyat kaisi hai?", "How is your health?"],
@@ -80,18 +81,23 @@ const SECTIONS = [
     ]
   },
   {
-    id: "dhaba", hi: "ढाबे पर", en: "At the dhaba", kind: "phrase",
+    // Family banter: Uday backs the BJP, Rohan is Team Cockroach (the
+    // Cockroach Janta Party, the 2026 online parody of the BJP). Teasing, not
+    // insults: these should get a laugh out of Uday, not start a real fight.
+    id: "uday", hi: "उदय बनाम कॉकरोच", en: "Uday vs the cockroaches", kind: "phrase",
     items: [
-      ["मेन्यू दिखाइए", "menu dikhaiye", "Please show me the menu"],
-      ["एक चाय दीजिए", "ek chai dijiye", "One tea, please"],
-      ["कम तीखा", "kam teekha", "Less spicy"],
-      ["मैं शाकाहारी हूँ", "main shaakaahaari hoon", "I’m vegetarian"],
-      ["पानी मिलेगा?", "paani milega?", "Could I get some water?"],
-      ["और एक रोटी", "aur ek roti", "One more roti"],
-      ["बहुत स्वादिष्ट है", "bahut swaadisht hai", "It’s really tasty"],
-      ["कितने पैसे हुए?", "kitne paise hue?", "How much does it come to?"],
-      ["बिल लाइए", "bill laaiye", "Please bring the bill"],
-      ["खाना बहुत अच्छा था", "khaana bahut accha tha", "The food was very good"]
+      ["उदय भाई, कैसे हो?", "Uday bhai, kaise ho?", "Uday bro, how’s it going?", "casual, to a friend"],
+      ["मैं कॉकरोच जनता पार्टी का सदस्य हूँ", "main Cockroach Janta Party ka sadasya hoon", "I’m a member of the Cockroach Janta Party"],
+      ["कॉकरोच कभी नहीं मरता", "cockroach kabhi nahin marta", "A cockroach never dies"],
+      ["हमारे फ़ॉलोअर्स तुमसे ज़्यादा हैं", "hamaare followers tumse zyaada hain", "We’ve got more followers than you"],
+      ["दुनिया की सबसे बड़ी पार्टी? इंस्टाग्राम पर तो नहीं!", "duniya ki sabse badi party? Instagram par to nahin!", "World’s biggest party? Not on Instagram!"],
+      ["मैं आलसी हूँ, लेकिन सही हूँ", "main aalsi hoon, lekin sahi hoon", "I’m lazy, but I’m right"],
+      ["तुम्हारी बात में दम नहीं है", "tumhaari baat mein dam nahin hai", "Your argument doesn’t hold up"],
+      ["बहस करनी है? चलो!", "bahas karni hai? chalo!", "Want to argue? Bring it on!"],
+      ["चाय पर चर्चा करें?", "chai par charcha karein?", "Shall we discuss it over chai?"],
+      ["ठीक है, ठीक है, शांत हो जाओ", "theek hai, theek hai, shaant ho jaao", "OK, OK, calm down", "informal"],
+      ["उदय, तुम हार गए", "Uday, tum haar gaye", "Uday, you lost", "to a man"],
+      ["कॉकरोच ज़िंदाबाद!", "cockroach zindaabaad!", "Long live the cockroach!"]
     ]
   },
   {

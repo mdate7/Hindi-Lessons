@@ -89,10 +89,11 @@ code { font-size: 14px; }
 
 /* Lists */
 .list { background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.list-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+.list-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; }
 .list-row:last-child { border-bottom: 0; }
 .list-hi { font: 800 23px/1.2 var(--font-display); color: var(--rani); min-width: 72px; text-align: left; }
-.list-mid { flex: 1; font-size: 15px; }
+/* Long phrases take the whole line and the English wraps underneath, instead of squeezing the meaning into a one-word column. */
+.list-mid { flex: 1 1 140px; font-size: 15px; }
 .empty { padding: 20px; text-align: center; color: var(--muted); margin: 0; }
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
 .pill .ic { width: 14px; height: 14px; }
