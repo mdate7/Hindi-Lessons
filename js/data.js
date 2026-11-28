@@ -81,23 +81,25 @@ const SECTIONS = [
     ]
   },
   {
-    // Family banter: Uday backs the BJP, Rohan is Team Cockroach (the
-    // Cockroach Janta Party, the 2026 online parody of the BJP). Teasing, not
-    // insults: these should get a laugh out of Uday, not start a real fight.
-    id: "uday", hi: "उदय बनाम कॉकरोच", en: "Uday vs the cockroaches", kind: "phrase",
+    // A family conversation with Uday Kaka, who backs the BJP. Rohan is quietly
+    // Team Cockroach (the Cockroach Janta Party, the 2026 online parody of the
+    // BJP). He's an uncle, so Rohan uses आप and keeps it polite; the digs stay
+    // subtle. Lines are in the order the chat might go, and Kaka's likely lines
+    // are included so Rohan can understand them as well as reply.
+    id: "uday", hi: "उदय काका से बात", en: "Chatting with Uday Kaka", kind: "phrase",
     items: [
-      ["उदय भाई, कैसे हो?", "Uday bhai, kaise ho?", "Uday bro, how’s it going?", "casual, to a friend"],
-      ["मैं कॉकरोच जनता पार्टी का सदस्य हूँ", "main Cockroach Janta Party ka sadasya hoon", "I’m a member of the Cockroach Janta Party"],
-      ["कॉकरोच कभी नहीं मरता", "cockroach kabhi nahin marta", "A cockroach never dies"],
-      ["हमारे फ़ॉलोअर्स तुमसे ज़्यादा हैं", "hamaare followers tumse zyaada hain", "We’ve got more followers than you"],
-      ["दुनिया की सबसे बड़ी पार्टी? इंस्टाग्राम पर तो नहीं!", "duniya ki sabse badi party? Instagram par to nahin!", "World’s biggest party? Not on Instagram!"],
-      ["मैं आलसी हूँ, लेकिन सही हूँ", "main aalsi hoon, lekin sahi hoon", "I’m lazy, but I’m right"],
-      ["तुम्हारी बात में दम नहीं है", "tumhaari baat mein dam nahin hai", "Your argument doesn’t hold up"],
-      ["बहस करनी है? चलो!", "bahas karni hai? chalo!", "Want to argue? Bring it on!"],
-      ["चाय पर चर्चा करें?", "chai par charcha karein?", "Shall we discuss it over chai?"],
-      ["ठीक है, ठीक है, शांत हो जाओ", "theek hai, theek hai, shaant ho jaao", "OK, OK, calm down", "informal"],
-      ["उदय, तुम हार गए", "Uday, tum haar gaye", "Uday, you lost", "to a man"],
-      ["कॉकरोच ज़िंदाबाद!", "cockroach zindaabaad!", "Long live the cockroach!"]
+      ["नमस्ते काका, आप कैसे हैं?", "namaste Kaka, aap kaise hain?", "Hello Kaka, how are you?"],
+      ["आजकल क्या चल रहा है?", "aajkal kya chal raha hai?", "What’s going on with you these days?", "Kaka might say"],
+      ["कुछ ख़ास नहीं, बस हिंदी सीख रहा हूँ", "kuch khaas nahin, bas Hindi seekh raha hoon", "Nothing much, just learning Hindi", "said by a man"],
+      ["ख़बरें देखीं?", "khabrein dekhin?", "Have you seen the news?", "Kaka might say"],
+      ["हाँ, मैंने इंस्टाग्राम पर देखा", "haan, maine Instagram par dekha", "Yes, I saw it on Instagram"],
+      ["आजकल कॉकरोच बहुत मशहूर हैं", "aajkal cockroach bahut mashhoor hain", "Cockroaches are very popular these days"],
+      ["तुम भी उनमें से हो क्या?", "tum bhi unmein se ho kya?", "Are you one of them too?", "Kaka might say"],
+      ["मैं तो बस सवाल पूछ रहा हूँ", "main to bas sawaal poochh raha hoon", "I’m only asking questions", "said by a man"],
+      ["आप सही कह रहे हैं, लेकिन…", "aap sahi keh rahe hain, lekin…", "You’re right, but…", "to a man"],
+      ["यह बात तो सोचने वाली है", "yeh baat to sochne waali hai", "That’s something to think about"],
+      ["चलिए, चाय पीते हैं", "chaliye, chai peete hain", "Come on, let’s have some chai"],
+      ["काका, कॉकरोच कभी हार नहीं मानता", "Kaka, cockroach kabhi haar nahin maanta", "Kaka, a cockroach never gives up", "with a smile, on the way out"]
     ]
   },
   {
