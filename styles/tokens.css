@@ -1,0 +1,63 @@
+/* "Marigold & peacock": marigold garlands, peacock blue, rani pink, kolam dots.
+   Components use these variables only, never raw hex values. */
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFF8EC;
+  --surface: #FFFFFF;
+  --line: #F1DFC2;
+  --text: #2A1420;
+  --muted: #6A4B58;
+  --marigold: #F5A400;
+  --marigold-ink: #2A1420;
+  --marigold-soft: #FFEFC7;
+  --peacock: #0B4F5C;
+  --peacock-2: #0F6372;
+  --peacock-ink: #FFF8EC;
+  --peacock-soft: #BFE3E6;
+  --rani: #C2185B;
+  --rani-ink: #FFFFFF;
+  --ok: #0A7D50;
+  --ok-soft: #DDF3E8;
+  --warn: #9A5300;
+  --warn-soft: #FFEFC7;
+  --bad: #B3261E;
+  --bad-soft: #FBE3E1;
+  --shadow: #F5C95C;
+
+  --font-display: "Baloo 2", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --gap: 14px;
+  --tabs-h: 64px;
+  /* The marigold header stays marigold in both themes, so its selected tab does too. */
+  --seg-on-bg: #FFFFFF;
+  --seg-on-ink: #C2185B;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #150A10;
+  --surface: #22121B;
+  --line: #3D2530;
+  --text: #FBEDF2;
+  --muted: #CDAFBC;
+  --marigold: #F5A400;
+  --marigold-ink: #2A1420;
+  --marigold-soft: #3A2A08;
+  --peacock: #0D5966;
+  --peacock-2: #12707F;
+  --peacock-ink: #F2FBFC;
+  --peacock-soft: #BFE3E6;
+  --rani: #FF5FA2;
+  --rani-ink: #2A0716;
+  --ok: #5AD69C;
+  --ok-soft: #12301F;
+  --warn: #FFC560;
+  --warn-soft: #3A2A08;
+  --bad: #FF8A80;
+  --bad-soft: #3A1512;
+  --shadow: #4A3300;
+}

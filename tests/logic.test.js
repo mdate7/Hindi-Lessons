@@ -1,0 +1,134 @@
+// Run with: node tests/logic.test.js
+// Covers the parts that are easy to get subtly wrong: spaced repetition,
+// merging two copies of progress, script breakdown, and the lesson data itself.
+
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const ctx = { console };
+vm.createContext(ctx);
+for (const f of ["js/data.js", "js/script-help.js", "js/store.js"]) {
+  const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
+  vm.runInContext(code, ctx, { filename: f });
+}
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY } = ctx;
+const DAY = 864e5;
+let passed = 0;
+// Objects made inside the vm context have their own Array prototype, so
+// deepStrictEqual needs plain copies.
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const test = (name, fn) => { fn(); passed++; console.log("✓", name); };
+
+test("lesson data: no duplicate Hindi within the dictionary", () => {
+  const seen = new Set();
+  for (const d of DICTIONARY) { assert.ok(!seen.has(d.hi), "duplicate " + d.hi); seen.add(d.hi); }
+});
+
+test("lesson data: every item has Hindi, romanisation and English", () => {
+  for (const i of ITEMS) {
+    assert.ok(Script.isHindi(i.hi), "not Devanagari: " + i.hi);
+    assert.ok(i.rom && i.en, "missing fields: " + i.hi);
+  }
+  assert.ok(SECTIONS.every((s) => s.items.length >= 4), "every section has enough items for a 4-option quiz");
+});
+
+test("store: 'I know this' makes a word known, due in 3 days", () => {
+  Store.load();
+  const now = Date.UTC(2026, 10, 28);
+  const r = Store.markKnown({ hi: "भाई", rom: "bhai", en: "Brother", kind: "word" }, now);
+  assert.strictEqual(Store.status("भाई"), "known");
+  assert.strictEqual(r.due, now + 3 * DAY);
+});
+
+test("store: right answers climb boxes, a wrong one resets to box 1 due now", () => {
+  Store.load();
+  const now = Date.UTC(2026, 10, 28);
+  const item = { hi: "पानी", rom: "paani", en: "Water", kind: "word" };
+  Store.answer(item, true, now);
+  assert.strictEqual(Store.rec("पानी").box, 2);
+  assert.strictEqual(Store.status("पानी"), "learning");
+  Store.answer(item, true, now);
+  assert.strictEqual(Store.status("पानी"), "known");
+  Store.answer(item, false, now);
+  const r = Store.rec("पानी");
+  assert.strictEqual(r.box, 1);
+  assert.strictEqual(r.due, now);
+  assert.strictEqual(r.wrong, 1);
+});
+
+test("store: boxes cap at 6 (35 days)", () => {
+  Store.load();
+  const now = Date.UTC(2026, 10, 28);
+  const item = { hi: "चाय", rom: "chai", en: "Tea", kind: "word" };
+  for (let k = 0; k < 10; k++) Store.answer(item, true, now);
+  assert.strictEqual(Store.rec("चाय").box, 6);
+  assert.strictEqual(Store.rec("चाय").due, now + 35 * DAY);
+});
+
+test("store: due list puts the hardest words first", () => {
+  Store.load();
+  const now = Date.UTC(2026, 10, 28);
+  Store.answer({ hi: "दाल", rom: "daal", en: "Lentils", kind: "word" }, false, now);
+  Store.answer({ hi: "दाल", rom: "daal", en: "Lentils", kind: "word" }, false, now);
+  Store.answer({ hi: "दूध", rom: "doodh", en: "Milk", kind: "word" }, false, now);
+  Store.markKnown({ hi: "आम", rom: "aam", en: "Mango", kind: "word" }, now);
+  const due = Store.due(now).map((r) => r.hi);
+  assert.deepStrictEqual(plain(due), ["दाल", "दूध"]);
+});
+
+test("store: practice days count per month and never break", () => {
+  Store.load();
+  Store.practised(Date.UTC(2026, 10, 2, 12));
+  Store.practised(Date.UTC(2026, 10, 2, 13));
+  Store.practised(Date.UTC(2026, 10, 20, 12));
+  Store.practised(Date.UTC(2026, 9, 30, 12));
+  assert.strictEqual(Store.daysThisMonth(Date.UTC(2026, 10, 28, 12)), 2);
+});
+
+test("merge: newer word record wins, days are combined, nothing is lost", () => {
+  const a = Store.blank(), b = Store.blank();
+  a.words["एक"] = { hi: "एक", box: 4, t: 200 };
+  b.words["एक"] = { hi: "एक", box: 1, t: 100 };
+  b.words["दो"] = { hi: "दो", box: 2, t: 50 };
+  a.days = ["2026-11-01"]; b.days = ["2026-11-02"];
+  const m = Store.merge(a, b);
+  assert.strictEqual(m.words["एक"].box, 4);
+  assert.strictEqual(m.words["दो"].box, 2);
+  assert.deepStrictEqual(plain(m.days), ["2026-11-01", "2026-11-02"]);
+});
+
+test("script: भाई breaks into भा + ई", () => {
+  const g = Script.breakdown("भाई").filter((x) => !x.sep);
+  assert.deepStrictEqual(plain(g.map((x) => x.text)), ["भा", "ई"]);
+  assert.strictEqual(g[0].sound, "bhaa");
+  assert.ok(g[0].parts[0].what.includes("puff of air"));
+});
+
+test("script: conjuncts stay together (बच्चा, ग्यारह)", () => {
+  assert.deepStrictEqual(plain(Script.breakdown("बच्चा").filter((x) => !x.sep).map((x) => x.text)), ["ब", "च्चा"]);
+  const g = Script.breakdown("ग्यारह").filter((x) => !x.sep);
+  assert.deepStrictEqual(plain(g.map((x) => x.text)), ["ग्या", "र", "ह"]);
+  assert.strictEqual(g[0].sound, "gyaa");
+});
+
+test("script: nasal signs, nukta and spaces", () => {
+  const g = Script.breakdown("हाँ, ज़रूर");
+  assert.strictEqual(g[0].text, "हाँ");
+  assert.strictEqual(g[0].sound, "haan");
+  assert.ok(g[1].sep);
+  const z = g.filter((x) => !x.sep)[1];
+  assert.strictEqual(z.sound, "za");
+  assert.ok(z.parts[0].what.includes("zoo"));
+});
+
+test("script: a breakdown exists for every lesson item", () => {
+  for (const i of ITEMS) {
+    const g = Script.breakdown(i.hi).filter((x) => !x.sep);
+    assert.ok(g.length > 0, "no letters found in " + i.hi);
+    for (const x of g) assert.ok(x.parts.length > 0 && x.parts.every((p) => p.what), "unexplained part in " + i.hi);
+  }
+});
+
+console.log(`\n${passed} tests passed`);

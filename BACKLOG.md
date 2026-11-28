@@ -1,0 +1,38 @@
+# Backlog
+
+Tick items off in the same PR that ships them. **Next up** is Mihir's priority order.
+
+## Next up
+
+- [ ] Mihir: create the Supabase project, run the `learner_state` migration, and paste the URL and publishable key into `js/config.js`.
+- [ ] Mihir: turn on GitHub Pages (Settings → Pages → deploy from `main`, root).
+
+## Phase 1 — Foundations
+
+- [x] PWA shell, design tokens, bottom tabs
+- [x] Sections with Learn → Quiz
+- [x] Script help on any Hindi word (letter-by-letter breakdown, audio)
+- [x] My words, Dictionary and Phrases, with known words marked
+- [x] Spaced-repetition review and "Quiz my words"
+- [x] Optional Supabase sign-in and sync
+- [ ] Hand-check every word and phrase in `js/data.js` with someone fluent (Mum, Dad or Nani?)
+
+## Phase 2 — Motivation and feedback
+
+- [ ] Snacks: samosa (quiz or review finished), bhajiya (every 10 words known), dosa (section completed), Alphonso mango (scenario or article mastered)
+- [ ] Prize shop: Mihir sets the prizes and their costs; redeeming emails Mihir; Mihir marks them fulfilled
+- [ ] Requests and voting: new section or feature, upvotes, status, Mihir's replies; email to Mihir (Edge Function + Resend)
+- [ ] "Request a section" link on Home
+
+## Phase 3 — AI features
+
+- [ ] News reader: add an article by link or pasted text; highlight new words; tap to save; "Save all"
+- [ ] Scenarios: saved situations practised as AI role-play with gentle corrections and "Save phrase"
+- [ ] Ask about anything on a card ("why मैंने?")
+
+## Later / ideas
+
+- [ ] Play Store version: wrap the PWA as a Trusted Web Activity (Bubblewrap or PWABuilder) on the internal testing track
+- [ ] Keep the free Supabase project from pausing after a week of no use (scheduled ping) if Rohan takes a break
+- [ ] Optional reminder that Rohan sets himself (his time, his wording)
+- [ ] Typing answers in Devanagari as a harder quiz mode
