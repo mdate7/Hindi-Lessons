@@ -4,7 +4,8 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 
 ## Next up
 
-- [ ] Mihir: create the Supabase project, run the `learner_state` migration, and paste the URL and publishable key into `js/config.js`.
+- [x] Mihir: create the Supabase project, run the `learner_state` migration, and paste the URL and publishable key into `js/config.js`.
+- [ ] Mihir: change the Magic Link email template to include `{{ .Token }}`, set the Site URL, and turn off sign-ups once you and Rohan have both signed in.
 - [ ] Mihir: turn on GitHub Pages (Settings → Pages → deploy from `main`, root).
 
 ## Phase 1 — Foundations
