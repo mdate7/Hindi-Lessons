@@ -63,10 +63,35 @@ const UI = {
       <h3>Letter by letter</h3>
       <div class="aksharas">${body || '<p class="muted">No Hindi letters found.</p>'}</div>
       <p class="muted small">These are the letters’ own sounds. Spoken Hindi often drops a short “a”, so go by the line in bold above.</p>`;
+    this.showSheet("How it’s written");
+    Speech.say(text);
+  },
+
+  // Any other bottom sheet (e.g. confirming a prize). Content is built by the
+  // caller, already escaped.
+  openSheet(html, label) {
+    document.querySelector("#sheet .sheet-body").innerHTML = html;
+    this.showSheet(label);
+  },
+
+  showSheet(label) {
+    const sheet = document.getElementById("sheet");
+    sheet.querySelector(".sheet-panel").setAttribute("aria-label", label);
     sheet.hidden = false;
     document.body.classList.add("sheet-open");
     sheet.querySelector(".sheet-close").focus();
-    Speech.say(text);
+  },
+
+  // Little drawings of each snack, matching the design canvas.
+  snack(id, size) {
+    const s = size || 32;
+    const art = {
+      samosa: '<path d="M16 4 L29 27 H3 Z" fill="#E0A03A" stroke="#8A5A12" stroke-width="2" stroke-linejoin="round"/><path d="M10 21l3-2M17 23l3-2" stroke="#8A5A12" stroke-width="1.6" stroke-linecap="round"/>',
+      bhajiya: '<circle cx="16" cy="17" r="10" fill="#C9862B" stroke="#7A4A10" stroke-width="2"/><circle cx="11" cy="14" r="2" fill="#E9B45A"/><circle cx="19" cy="20" r="2.4" fill="#E9B45A"/><circle cx="20" cy="12" r="1.6" fill="#E9B45A"/>',
+      dosa: '<path d="M2 20 Q16 6 30 11 L30 20 Q16 27 2 20Z" fill="#E8B34A" stroke="#9A6516" stroke-width="2" stroke-linejoin="round"/><path d="M8 18 Q16 12 26 14" stroke="#9A6516" stroke-width="1.4" fill="none"/>',
+      mango: '<path d="M17 9 C26 9 29 18 24 25 C19 31 8 29 6 21 C4 13 10 9 17 9Z" fill="#F7A51C" stroke="#B0650A" stroke-width="2"/><path d="M17 9 C18 5 22 3 26 4 C24 7 20 9 17 9Z" fill="#3E8E41"/>'
+    }[id];
+    return `<svg class="snack-ic" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true">${art}</svg>`;
   },
 
   closeSheet() {
@@ -76,9 +101,9 @@ const UI = {
 
   bindGlobal() {
     document.addEventListener("click", (e) => {
-      const el = e.target.closest("[data-hi],[data-say],[data-say-slow],[data-add],.sheet-close,.sheet-backdrop");
+      const el = e.target.closest("[data-hi],[data-say],[data-say-slow],[data-add],[data-close-sheet],.sheet-close,.sheet-backdrop");
       if (!el) return;
-      if (el.matches(".sheet-close,.sheet-backdrop")) return this.closeSheet();
+      if (el.matches("[data-close-sheet],.sheet-close,.sheet-backdrop")) return this.closeSheet();
       if (el.dataset.say) return Speech.say(el.dataset.say);
       if (el.dataset.saySlow) return Speech.say(el.dataset.saySlow, true);
       if (el.dataset.add) {
