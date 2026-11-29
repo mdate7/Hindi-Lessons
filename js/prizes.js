@@ -7,7 +7,7 @@ const SNACKS = [
   { id: "samosa", name: "Samosa", one: "samosa", plural: "samosas", how: "Finish any quiz or review" },
   { id: "bhajiya", name: "Bhajiya", one: "bhajiya", plural: "bhajiyas", how: "Every 10 words or phrases you know" },
   { id: "dosa", name: "Dosa", one: "dosa", plural: "dosas", how: "Know every line in a section" },
-  { id: "mango", name: "Alphonso mango", one: "Alphonso mango", plural: "Alphonso mangoes", how: "Rare: every 25 words in long-term memory" }
+  { id: "mango", name: "Alphonso mango", one: "Alphonso mango", plural: "Alphonso mangoes", how: "Rare: master a conversation or an article, or 25 words in long-term memory" }
 ];
 
 const PRIZES = [

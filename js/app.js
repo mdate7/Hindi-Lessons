@@ -17,7 +17,8 @@ const App = {
       case "treats": return Views.treats();
       case "ideas": return Views.ideasPage(r.arg);
       case "admin": return Views.admin();
-      case "talk": case "news": return Views.soon(r.name);
+      case "talk": return Views.talkPage(r.arg);
+      case "news": return Views.newsPage(r.arg);
       default: return Views.notFound();
     }
   },
@@ -67,6 +68,22 @@ const App = {
         .then(() => UI.toast("Saved. Rohan will see it next time he looks."))
         .catch((err) => UI.toast(err.message));
     }));
+    const newsForm = document.getElementById("news-form");
+    if (newsForm) newsForm.addEventListener("submit", (e) => { e.preventDefault(); this.addArticle(); });
+    const talkForm = document.getElementById("talk-form");
+    if (talkForm) talkForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = Talk.create({ title: document.getElementById("talk-title").value, partner: document.getElementById("talk-partner").value, setup: document.getElementById("talk-setup").value });
+      Views.talk.creating = false;
+      location.hash = "#talk/" + id;
+    });
+    const chatForm = document.getElementById("chat-form");
+    if (chatForm) {
+      const input = document.getElementById("chat-text");
+      input.addEventListener("input", () => { Views.talk.draft = input.value; });
+      chatForm.addEventListener("submit", (e) => { e.preventDefault(); this.sendChat(input.value); });
+      if (!Talk.session.busy) input.focus({ preventScroll: true });
+    }
     const syncForm = document.getElementById("sync-form");
     if (syncForm) syncForm.addEventListener("submit", (e) => { e.preventDefault(); this.syncSubmit(); });
     document.querySelectorAll("select[data-act], input[type=checkbox][data-act]").forEach((el) => {
@@ -100,6 +117,34 @@ const App = {
       case "set-rate": Store.setSetting("rate", Number(el.value)); Speech.say("नमस्ते"); break;
       case "set-theme": Store.setSetting("theme", el.value); this.applyTheme(); break;
       case "export": this.exportBackup(); break;
+      case "news-add": Views.news.adding = true; Views.news.error = null; this.render(true); break;
+      case "news-cancel": Views.news.adding = false; this.render(true); break;
+      case "news-simple": Views.news.simple = el.dataset.v === "1"; this.render(true); break;
+      case "news-save": { const it = News.lookup(el.dataset.hi); if (it) { News.save(it); this.render(true); } break; }
+      case "news-save-all": { const n = News.saveAll(News.get(el.dataset.id)); UI.toast(`${n} saved to your words. They’ll come up in reviews.`); this.render(true); break; }
+      case "news-done": { const a = News.get(el.dataset.id); News.setDone(a.id, !a.done); this.render(true); break; }
+      case "news-delete": News.remove(el.dataset.id); location.hash = "#news"; break;
+      case "talk-new": Views.talk.creating = true; this.render(true); break;
+      case "talk-cancel": Views.talk.creating = false; this.render(true); break;
+      case "talk-delete": Talk.remove(el.dataset.id); this.render(true); break;
+      case "talk-finish": Talk.finish(); this.render(); break;
+      case "talk-again": Talk.session = null; Views.talk.draft = ""; this.render(); break;
+      case "talk-retry": this.chatStep(() => Talk.next()); break;
+      case "talk-hint": this.chatStep(() => Talk.hint()); break;
+      case "talk-use-hint": Views.talk.draft = Talk.session.hint.hi; Talk.session.hint = null; this.render(true); break;
+      case "talk-save": {
+        const m = Talk.session.messages[Number(el.dataset.i)];
+        if (m && m.correction) { Talk.savePhrase({ hi: m.correction.hi, rom: m.correction.rom, en: m.correction.en, note: "" }); UI.toast("Saved to your phrases"); }
+        break;
+      }
+      case "talk-voice": {
+        const input = document.getElementById("chat-text");
+        el.classList.add("is-listening");
+        try { Voice.listen((t) => { input.value = t; Views.talk.draft = t; }, () => el.classList.remove("is-listening")); }
+        catch (e) { el.classList.remove("is-listening"); UI.toast("Couldn’t start the microphone"); }
+        break;
+      }
+      case "ask-send": this.ask(el); break;
       case "redeem-ask": Views.redeemAsk(el.dataset.id); break;
       case "redeem":
         el.disabled = true;
@@ -140,6 +185,59 @@ const App = {
       UI.toast("Backup restored");
       this.render();
     }).catch(() => UI.toast("That file isn’t a Hindi Lessons backup"));
+  },
+
+  async addArticle() {
+    const url = document.getElementById("news-url").value.trim();
+    const text = document.getElementById("news-text").value.trim();
+    if (!url && !text) { UI.toast("Add a link or paste some text"); return; }
+    Views.news.busy = true; Views.news.error = null;
+    this.render(true);
+    try {
+      const a = await News.add({ url: text ? "" : url, text });
+      Views.news.adding = false;
+      location.hash = "#news/" + a.id;
+    } catch (e) {
+      Views.news.error = e.message;
+    } finally {
+      Views.news.busy = false;
+      this.render(true);
+    }
+  },
+
+  // Runs one tutor step in a conversation, re-rendering before and after.
+  async chatStep(fn) {
+    const route = location.hash;
+    const p = fn();
+    this.render(true);
+    await p;
+    if (location.hash === route) { this.render(true); this.scrollChat(); }
+  },
+
+  sendChat(text) {
+    if (!text.trim()) return;
+    Views.talk.draft = "";
+    this.chatStep(() => Talk.send(text));
+    this.scrollChat();
+  },
+
+  scrollChat() { window.scrollTo(0, document.body.scrollHeight); },
+
+  async ask(btn) {
+    const q = document.getElementById("ask-q").value.trim();
+    const out = document.getElementById("ask-answer");
+    if (!q) return;
+    const item = UI.lookup(btn.dataset.hi) || { hi: btn.dataset.hi, rom: "", en: "" };
+    btn.disabled = true;
+    out.textContent = "Thinking…";
+    try {
+      const res = await AI.call("ask", { about: { hi: item.hi, rom: item.rom, en: item.en }, question: q });
+      out.innerHTML = `<p class="answer">${UI.esc(res.answer).replace(/\n/g, "<br>")}</p>`;
+    } catch (e) {
+      out.textContent = e.message;
+    } finally {
+      btn.disabled = false;
+    }
   },
 
   async sendIdea() {
