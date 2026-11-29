@@ -407,6 +407,9 @@ const Views = {
       ${Admin.redemptions ? `<div class="prizes">${owedHtml}</div>` : `<p class="muted">Loading…</p>`}
       <h2 class="h-section">Requests</h2>
       ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
+      <h2 class="h-section">Rohan’s answers</h2>
+      ${!Admin.answers ? `<p class="muted">Loading…</p>` : Admin.answers.length ? `<div class="list">${Admin.answers.map((a) => `
+        <div class="list-row"><span class="list-mid"><b>${UI.esc(a.body)}</b><br><small class="muted">${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span></div>`).join("")}</div>` : `<p class="muted">He hasn’t answered yet. The podcast question shows on the Listen screen.</p>`}
       <h2 class="h-section">Words Rohan looked up</h2>
       ${!Admin.words ? `<p class="muted">Loading…</p>` : Admin.words.length ? `<div class="list">${Admin.words.map((w) => `
         <div class="list-row"><span class="list-mid"><b>${UI.esc(w.body)}</b><br><small class="muted">${new Date(w.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
@@ -445,7 +448,8 @@ const Views = {
       </a>`;
     }).join("");
     return `<header class="hero hero--short"><div class="h-row"><h1><span lang="hi">समाचार</span> · News</h1>
-        ${AI.available() && !N.adding ? `<button type="button" class="btn btn--dark btn--sm" data-act="news-add">+ Add article</button>` : ""}</div></header>
+        ${AI.available() && !N.adding ? `<button type="button" class="btn btn--dark btn--sm" data-act="news-add">+ Add article</button>` : ""}</div>
+        ${this.mediaTabs("news")}</header>
       <section class="screen">
         ${add}
         ${list.length ? `<div class="list">${rows}</div>` : (N.adding || !AI.available() ? "" : `<div class="panel"><p>Save a Hindi news story and read it with help: new words are highlighted, tap any word to check it, and save the useful ones to your words.</p></div>`)}
@@ -479,6 +483,95 @@ const Views = {
         <button type="button" class="btn btn--ghost" data-act="news-done" data-id="${UI.esc(a.id)}">${a.done ? "Mark as not read" : "Mark as read"}</button>
         <button type="button" class="btn btn--ghost btn--quiet" data-act="news-delete" data-id="${UI.esc(a.id)}">Delete article</button>
       </div>
+    </section>`;
+  },
+
+  // Read (news articles) and Listen (episodes) share the News tab.
+  mediaTabs(on) {
+    const tab = (id, href, label) => `<a role="tab" href="${href}" class="seg ${on === id ? "is-on" : ""}" aria-selected="${on === id}">${label}</a>`;
+    return `<div class="segs segs--two-tabs" role="tablist">${tab("news", "#news", "Read")}${tab("listen", "#listen", "Listen")}</div>`;
+  },
+
+  // ---------- Listen ----------
+  listenPage(id) {
+    if (id) return this.episode(id);
+    const C = Listen.creating;
+    const qKey = Sync.user ? Listen.pendingQuestion() : null;
+    let question = "";
+    if (qKey && !this.questionLater) {
+      const q = QUESTIONS[qKey];
+      const sel = this.questionPick && q.options.find((o) => o.id === this.questionPick);
+      question = `<form id="question-form" class="panel stack question" data-key="${UI.esc(qKey)}">
+        <p class="muted small">A quick question from Mihir</p>
+        <h2>${UI.esc(q.ask)}</h2>
+        <div class="chips">${q.options.map((o) => `<button type="button" class="chip ${this.questionPick === o.id ? "is-on" : ""}" data-act="question-pick" data-id="${UI.esc(o.id)}">${UI.esc(o.label)}</button>`).join("")}</div>
+        ${sel && sel.follow ? `<label>${UI.esc(sel.follow)}<textarea id="question-text" rows="2" maxlength="400"></textarea></label>` : ""}
+        <div class="row">${sel ? `<button class="btn" type="submit">Send to Mihir</button>` : ""}<button type="button" class="btn btn--quiet" data-act="question-later">Not now</button></div>
+      </form>`;
+    }
+    let make = "";
+    if (!AI.available()) make = this.needsSignIn("Making listening episodes");
+    else make = `<form id="episode-form" class="panel stack">
+        <h2>Make an episode</h2>
+        <p class="muted small">A short chat between two people, read aloud, with the words you’re learning mixed in.</p>
+        <div class="chips">${LISTEN_TOPICS.map((t) => `<button type="button" class="chip ${C.topic === t ? "is-on" : ""}" data-act="episode-topic" data-t="${UI.esc(t)}">${UI.esc(t)}</button>`).join("")}</div>
+        <label>Or your own topic<input id="episode-topic" maxlength="120" placeholder="e.g. Rohan’s 30th birthday party" value="${UI.esc(LISTEN_TOPICS.includes(C.topic) ? "" : C.topic)}"></label>
+        <div class="segs segs--plain segs--two" role="radiogroup" aria-label="Length">
+          <button type="button" class="seg-radio ${C.length === "short" ? "is-on" : ""}" data-act="episode-length" data-v="short" aria-pressed="${C.length === "short"}">Short (2 min)</button>
+          <button type="button" class="seg-radio ${C.length === "long" ? "is-on" : ""}" data-act="episode-length" data-v="long" aria-pressed="${C.length === "long"}">Longer (4 min)</button>
+        </div>
+        ${C.error ? `<p class="error" role="alert">${UI.esc(C.error)}</p>` : ""}
+        <button class="btn" type="submit" ${C.busy ? "disabled" : ""}>${C.busy ? "Writing it… (about 20 seconds)" : "Make it"}</button>
+      </form>`;
+    const list = Listen.list();
+    const rows = list.map((e) => {
+      const p = Listen.progress(e);
+      return `<a class="article-row" href="#listen/${UI.esc(e.id)}"><span class="article-hi" lang="hi">${UI.esc(e.title_hi)}</span><span class="article-en">${UI.esc(e.title_en)}</span><span class="muted small">${e.lines.length} lines · ${p.known} of ${p.total} words known${e.done ? " · listened" : ""}</span></a>`;
+    }).join("");
+    return `<header class="hero hero--short"><h1><span lang="hi">सुनो</span> · Listen</h1>${this.mediaTabs("listen")}</header>
+      <section class="screen">
+        ${question}
+        ${make}
+        ${list.length ? `<h2 class="h-section">Your episodes</h2><div class="list">${rows}</div>` : ""}
+      </section>`;
+  },
+
+  episode(id) {
+    const ep = Listen.get(id);
+    if (!ep) return this.notFound();
+    const P = Listen.player;
+    const playingHere = P.playing && P.id === ep.id;
+    const p = Listen.progress(ep);
+    const unsaved = Listen.items(ep).filter((it) => !Store.rec(it.hi)).length;
+    const lines = ep.lines.map((l, i) => {
+      const second = ep.speakers[1] && l.speaker === ep.speakers[1].name;
+      return `<div class="ep-line ${second ? "ep-line--b" : ""} ${playingHere && P.line === i ? "is-playing" : ""}" id="ep-line-${i}">
+        <button type="button" class="ep-who" data-act="episode-from" data-i="${i}" aria-label="Play from here">${UI.esc(l.speaker)}</button>
+        <div class="ep-text"><span lang="hi">${News.renderParagraph(l.hi, ep.vocab)}</span>
+        ${P.english ? `<small class="muted">${UI.esc(l.rom)}<br>${UI.esc(l.en)}</small>` : ""}</div>
+      </div>`;
+    }).join("");
+    const vocab = Listen.items(ep).map((it) => {
+      const st = Store.status(it.hi);
+      const right = st === "known" ? `<span class="pill pill--known">${UI.icon("check")} Known</span>` : st ? `<span class="pill pill--learning">Saved</span>`
+        : `<button type="button" class="btn btn--sm btn--ghost" data-act="episode-save" data-hi="${UI.esc(it.hi)}" data-no-script>Save</button>`;
+      return `<div class="list-row">${UI.hi(it.hi, "list-hi")}<span class="list-mid">${UI.esc(it.en)}${it.note ? ` <small class="muted">(${UI.esc(it.note)})</small>` : ""}<br><small class="muted">${UI.esc(it.rom)}</small></span>${right}</div>`;
+    }).join("");
+    return `<section class="screen">
+      <div class="topbar"><a href="#listen" class="link-back">${UI.icon("back")} Listen</a><span class="muted small">${p.known} of ${p.total} known</span></div>
+      <h1 class="page-title" lang="hi">${UI.esc(ep.title_hi)}</h1>
+      <p class="muted">${UI.esc(ep.title_en)}</p>
+      <div class="player">
+        <button type="button" class="btn btn--big" data-act="${playingHere ? "episode-stop" : "episode-play"}">${playingHere ? "Pause" : `${UI.icon("speaker")} Play`}</button>
+        <label class="switch"><input type="checkbox" data-act="episode-slow" ${P.slow ? "checked" : ""}> Slow</label>
+        <label class="switch"><input type="checkbox" data-act="episode-english" ${P.english ? "checked" : ""}> English</label>
+      </div>
+      ${Speech.hasHindiVoice() ? "" : `<p class="muted small">No Hindi voice found on this phone, so it may sound odd. Settings explains how to add one.</p>`}
+      <div class="ep">${lines}</div>
+      <p class="muted small">Tap a name to play from that line. Tap any word to check it.</p>
+      <div class="h-row"><h2 class="h-section">Words</h2>${unsaved ? `<button type="button" class="btn btn--sm" data-act="episode-save-all" data-id="${UI.esc(ep.id)}">Save all ${unsaved}</button>` : ""}</div>
+      <div class="list">${vocab}</div>
+      <div class="row row--stack"><button type="button" class="btn btn--ghost btn--quiet" data-act="episode-delete" data-id="${UI.esc(ep.id)}">Delete episode</button></div>
     </section>`;
   },
 

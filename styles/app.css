@@ -355,3 +355,18 @@ body.is-welcome { padding-bottom: 0; }
 .petals i:nth-child(3n+1) { background: var(--peacock); }
 @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .petals { display: none; } .dots span { transition: none; } }
+
+/* Listen: episodes and the one-time question */
+.segs--two-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.question { border-color: var(--rani); }
+.question h2 { font-size: 20px; }
+.player { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.player .btn--big { flex: 1 1 160px; }
+.ep { display: flex; flex-direction: column; gap: 8px; }
+.ep-line { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; transition: border-color .2s, background .2s; }
+.ep-line--b { background: var(--bg); }
+.ep-line.is-playing { border-color: var(--rani); background: var(--marigold-soft); }
+.ep-who { flex: none; min-width: 64px; min-height: 36px; border: 0; border-radius: var(--r-sm); background: var(--peacock); color: var(--peacock-ink); font: 700 13px var(--font-body); cursor: pointer; padding: 4px 8px; }
+.ep-line--b .ep-who { background: var(--rani); color: var(--rani-ink); }
+.ep-text { flex: 1; font-size: 19px; line-height: 1.6; }
+.ep-text small { display: block; font-size: 14px; line-height: 1.4; margin-top: 2px; }

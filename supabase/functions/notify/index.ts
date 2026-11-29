@@ -70,6 +70,11 @@ Deno.serve(async (req) => {
         <p>${esc(user.email)} just swapped <b>${esc(cost)}</b> for:</p>
         <p style="font-size:22px;font-weight:bold">${esc(row.prize_title)}</p>
         <p>Mark it as done in the app (Settings → Mihir’s admin) once it’s happened.</p>`;
+    } else if (row.kind === "survey") {
+      subject = "Rohan answered your question in Hindi Lessons";
+      html = `<h2>नमस्ते Mihir!</h2>
+        <p>${esc(user.email)} answered:</p>
+        <blockquote style="font-size:18px;border-left:4px solid #C2185B;margin:0;padding:4px 12px">${esc(row.body)}</blockquote>`;
     } else {
       subject = `New ${row.kind === "section" ? "section" : "feature"} request for Hindi Lessons`;
       html = `<h2>नमस्ते Mihir!</h2>

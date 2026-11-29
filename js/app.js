@@ -20,6 +20,7 @@ const App = {
       case "admin": return Views.admin();
       case "talk": return Views.talkPage(r.arg);
       case "news": return Views.newsPage(r.arg);
+      case "listen": return Views.listenPage(r.arg);
       default: return Views.notFound();
     }
   },
@@ -36,7 +37,7 @@ const App = {
     document.body.classList.toggle("is-welcome", welcome);
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
     if (welcome) Welcome.wire();
-    const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
+    const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", listen: "news", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
     window.scrollTo(0, keepScroll ? y : 0);
     if (r.name === "quiz") Quiz.afterRender();
@@ -96,6 +97,16 @@ const App = {
       chatForm.addEventListener("submit", (e) => { e.preventDefault(); this.sendChat(input.value); });
       if (!Talk.session.busy) input.focus({ preventScroll: true });
     }
+    const episodeForm = document.getElementById("episode-form");
+    if (episodeForm) episodeForm.addEventListener("submit", (e) => { e.preventDefault(); this.makeEpisode(); });
+    const questionForm = document.getElementById("question-form");
+    if (questionForm) questionForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = document.getElementById("question-text");
+      Listen.answer(questionForm.dataset.key, Views.questionPick, text ? text.value : "")
+        .then(() => { UI.toast("Thanks! Sent to Mihir."); this.render(true); })
+        .catch(() => UI.toast("Couldn’t send that. Try again later."));
+    });
     const syncForm = document.getElementById("sync-form");
     if (syncForm) syncForm.addEventListener("submit", (e) => { e.preventDefault(); this.syncSubmit(); });
     document.querySelectorAll("select[data-act], input[type=checkbox][data-act]").forEach((el) => {
@@ -142,6 +153,18 @@ const App = {
       case "set-theme": Store.setSetting("theme", el.value); this.applyTheme(); break;
       case "export": this.exportBackup(); break;
       case "welcome-next": Welcome.next(); break;
+      case "episode-topic": Listen.creating.topic = el.dataset.t; this.render(true); break;
+      case "episode-length": Listen.creating.length = el.dataset.v; this.render(true); break;
+      case "episode-play": { const ep = Listen.get(this.route().arg); Listen.play(ep, Listen.player.id === ep.id && Listen.player.line >= 0 ? Listen.player.line : 0, (i) => this.onEpisodeLine(i)); break; }
+      case "episode-from": { const ep = Listen.get(this.route().arg); Listen.stop(); Listen.play(ep, Number(el.dataset.i), (i) => this.onEpisodeLine(i)); break; }
+      case "episode-stop": Listen.stop(); this.render(true); break;
+      case "episode-slow": Listen.player.slow = el.checked; break;
+      case "episode-english": Listen.player.english = el.checked; this.render(true); break;
+      case "episode-save": { const it = Listen.lookup(el.dataset.hi); if (it && !Store.rec(it.hi)) { Store.markLearning(it); this.render(true); } break; }
+      case "episode-save-all": { const n = Listen.saveAll(Listen.get(el.dataset.id)); UI.toast(`${n} saved to your words. They’ll come up in reviews.`); this.render(true); break; }
+      case "episode-delete": Listen.stop(); Listen.remove(el.dataset.id); location.hash = "#listen"; break;
+      case "question-pick": Views.questionPick = el.dataset.id; this.render(true); break;
+      case "question-later": Views.questionLater = true; this.render(true); break;
       case "welcome-skip": Welcome.finish(); break;
       case "welcome-install": Welcome.install().then(() => this.render(true)); break;
       case "news-add": Views.news.adding = true; Views.news.error = null; this.render(true); break;
@@ -212,6 +235,33 @@ const App = {
       UI.toast("Backup restored");
       this.render();
     }).catch(() => UI.toast("That file isn’t a Hindi Lessons backup"));
+  },
+
+  // Re-renders the episode with the current line lit up, and keeps it on screen.
+  onEpisodeLine(i) {
+    if (this.route().name !== "listen") return;
+    this.render(true);
+    const el = document.getElementById("ep-line-" + i);
+    if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  },
+
+  async makeEpisode() {
+    const C = Listen.creating;
+    const own = document.getElementById("episode-topic").value.trim();
+    const topic = own || C.topic;
+    if (!topic) { UI.toast("Pick a topic or type your own"); return; }
+    C.topic = topic; C.busy = true; C.error = null;
+    this.render(true);
+    try {
+      const ep = await Listen.create(topic, C.length);
+      C.topic = "";
+      location.hash = "#listen/" + ep.id;
+    } catch (e) {
+      C.error = e.message;
+    } finally {
+      C.busy = false;
+      this.render(true);
+    }
   },
 
   async addArticle() {
@@ -318,7 +368,11 @@ const App = {
       const el = e.target.closest("button[data-act]");
       if (el && !el.disabled) this.act(el.dataset.act, el);
     });
-    window.addEventListener("hashchange", () => { UI.closeSheet(); this.render(); });
+    window.addEventListener("hashchange", () => {
+      UI.closeSheet();
+      if (Listen.player.playing && location.hash !== "#listen/" + Listen.player.id) Listen.stop();
+      this.render();
+    });
     // Voices load late on Android; re-render so quizzes can include listening questions.
     if (Speech.supported) { try { speechSynthesis.addEventListener("voiceschanged", () => { if (this.route().name === "settings") this.render(true); }); } catch (e) { /* ignore */ } }
     this.render();
