@@ -33,6 +33,7 @@ const Store = {
 
   blankSnacks() {
     return {
+      v: 2, // v2: snacks are one currency; sections pay mangoes instead of dosas
       earned: { samosa: 0, bhajiya: 0, dosa: 0, mango: 0 },
       // Spent comes from the redemptions table (the source of truth); this is
       // the last copy fetched, so the balance shows offline too.
@@ -193,10 +194,23 @@ const Store = {
     return out;
   },
 
+  // Before v2, finishing a section paid a dosa (and nothing else did), so those
+  // dosas become the mangoes a section pays now. Done on every copy before
+  // merging, so an old copy from another phone can't bring the dosas back.
+  upgradeSnacks(side) {
+    if (!side || side.v === 2) return side;
+    const up = JSON.parse(JSON.stringify(side));
+    up.earned = Object.assign({ samosa: 0, bhajiya: 0, dosa: 0, mango: 0 }, up.earned);
+    up.earned.mango += up.earned.dosa;
+    up.earned.dosa = 0;
+    up.v = 2;
+    return up;
+  },
+
   // Every snack counter only grows, so the larger of the two copies is right.
   mergeSnacks(a, b) {
     const out = this.blankSnacks();
-    for (const side of [a, b]) {
+    for (const side of [a, b].map((x) => this.upgradeSnacks(x))) {
       if (!side) continue;
       for (const k of Object.keys(out.earned)) {
         out.earned[k] = Math.max(out.earned[k], side.earned?.[k] || 0);

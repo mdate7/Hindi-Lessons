@@ -51,16 +51,18 @@ Each word Rohan meets gets a record in `Store.state.words`, keyed by its Hindi t
 
 ## Snacks
 
+Snacks are **one currency in four sizes**: 5 samosas = 1 bhajiya, 5 bhajiyas = 1 mango, 4 mangoes = 1 dosa (`value` in `js/prizes.js`, in samosas: 1, 5, 25, 100). Lower snacks roll up automatically: the balance is one number (earned value − spent value) shown in its biggest pieces. **Only dosas buy prizes** (a pint = 1, a meal out = 5, a many-dosa breakfast = 10), and spent dosas are gone, so Rohan chooses between spending and saving.
+
 Snacks live in `Store.state.snacks`. **Earned counters only ever go up**, and milestones record what has already been paid, so a word slipping back to "learning" never takes a snack away or pays it twice.
 
-| Snack | Earned for |
+| Snack | Earned directly for |
 |---|---|
 | Samosa | Finishing a quiz or review of 4+ questions |
 | Bhajiya | Every 10 words or phrases known (box 3+) |
-| Dosa | Every line in a (non-script) section known, once per section |
-| Alphonso mango | Mastering a Talk scenario (6+ replies, at most 1 real slip; once each), knowing every word from an article (5+ words; once each), or every 25 words in long-term memory (box 5+) |
+| Alphonso mango | Knowing every line in a (non-script) section; mastering a Talk scenario (6+ replies, at most 1 real slip); knowing every word from an article (5+ words); every 25 words in long-term memory (box 5+). Each once |
+| Dosa | Only by rolling up 4 mangoes |
 
-Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir.
+Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir. `snacks.v = 2` marks the one-currency version; older copies (where sections paid a dosa) are upgraded on load and before every sync merge.
 
 ## The AI tutor (Phase 3)
 

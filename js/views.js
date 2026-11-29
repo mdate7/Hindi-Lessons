@@ -226,43 +226,58 @@ const Views = {
       .finally(() => { if (location.hash === route) App.render(true); });
   },
 
+  // The tiffin: snacks in their biggest pieces, and how far to the next dosa.
+  tiffinRow(size) {
+    return `<div class="tiffin-grid">${SNACKS.map((sn) => `<div class="tiffin-item">${UI.snack(sn.id, size)}<b>${Rewards.balance(sn.id)}</b><span>${UI.esc(sn.name.replace("Alphonso ", ""))}</span></div>`).join("")}</div>`;
+  },
+
+  dosaBar() {
+    const pct = Math.round(Rewards.nextDosa() * 100);
+    return `<div class="bar bar--gold" role="img" aria-label="${pct}% of the way to the next dosa"><i style="width:${pct}%"></i></div>
+      <p class="tiffin-next">${pct}% of the way to ${Rewards.balance("dosa") ? "another" : "your first"} dosa</p>`;
+  },
+
   tiffinCard() {
     if (!Rewards.totalEarned()) {
-      return `<a href="#treats" class="panel tiffin tiffin--empty"><span>${UI.snack("samosa", 28)}</span><span>Finish a quiz to earn your first samosa. Snacks swap for real treats from Mihir.</span></a>`;
+      return `<a href="#treats" class="panel tiffin tiffin--empty"><span>${UI.snack("samosa", 28)}</span><span>Finish a quiz to earn your first samosa. Snacks add up to dosas, and dosas buy real treats from Mihir.</span></a>`;
     }
-    const counts = SNACKS.map((sn) => `<div class="tiffin-item">${UI.snack(sn.id, 32)}<b>${Rewards.balance(sn.id)}</b><span>${UI.esc(sn.name.replace("Alphonso ", ""))}</span></div>`).join("");
-    const ready = PRIZES.filter((p) => Rewards.canAfford(p));
-    let next = "";
-    if (ready.length) next = `<p class="tiffin-next"><b>Ready to claim:</b> ${UI.esc(ready[0].title)}</p>`;
-    else {
-      const p = PRIZES.slice().sort((a, b) => Rewards.progress(b) - Rewards.progress(a))[0];
-      if (p) next = `<div class="bar"><i style="width:${Math.round(Rewards.progress(p) * 100)}%"></i></div><p class="tiffin-next">${UI.esc(Rewards.toGo(p))} and <b>${UI.esc(p.title.charAt(0).toLowerCase() + p.title.slice(1))}</b></p>`;
-    }
-    return `<a href="#treats" class="panel tiffin"><div class="h-row"><h2>Your tiffin</h2><span class="small-link">Prize shop</span></div><div class="tiffin-grid">${counts}</div>${next}</a>`;
+    const d = Rewards.balance("dosa");
+    const ready = PRIZES.filter((p) => Rewards.canAfford(p)).pop();
+    const line = ready ? `<p class="tiffin-next"><b>${d} ${d === 1 ? "dosa" : "dosas"}:</b> enough for ${UI.esc(ready.title.charAt(0).toLowerCase() + ready.title.slice(1))}, or save up</p>` : "";
+    return `<a href="#treats" class="panel tiffin"><div class="h-row"><h2>Your tiffin</h2><span class="small-link">Prizes</span></div>${this.tiffinRow(32)}${line}${this.dosaBar()}</a>`;
   },
 
   treats() {
     if (Sync.user && !Rewards.redemptions) this.fetchOnce("redemptions", () => Rewards.loadRedemptions());
-    const earn = SNACKS.map((sn) => `<div class="earn-row">${UI.snack(sn.id, 34)}<span class="earn-mid"><b>${UI.esc(sn.name)}</b><br><small class="muted">${UI.esc(sn.how)}</small></span><b class="earn-n">${Rewards.balance(sn.id)}</b></div>`).join("");
+    const d = Rewards.balance("dosa");
+    const earn = SNACKS.map((sn) => `<div class="earn-row">${UI.snack(sn.id, 34)}<span class="earn-mid"><b>${UI.esc(sn.name)}</b><br><small class="muted">${UI.esc(sn.how)}</small></span></div>`).join("");
     const prizes = PRIZES.map((p) => {
       const ok = Rewards.canAfford(p);
       const btn = ok
-        ? `<button type="button" class="btn" data-act="redeem-ask" data-id="${UI.esc(p.id)}">Claim</button>`
+        ? `<button type="button" class="btn" data-act="redeem-ask" data-id="${UI.esc(p.id)}">Use ${UI.esc(Rewards.costText(p.cost))}</button>`
         : `<span class="pill pill--learning">${UI.esc(Rewards.toGo(p))}</span>`;
       return `<div class="prize ${ok ? "prize--ready" : ""}"><div class="prize-mid"><b>${UI.esc(p.title)}</b><br><small class="muted">${UI.esc(Rewards.costText(p.cost))}</small></div>${btn}</div>`;
     }).join("");
     let history = "";
-    if (!Sync.user) history = this.needsSignIn("Claiming a prize");
+    if (!Sync.user) history = this.needsSignIn("Spending a dosa");
     else if (Rewards.redemptions && Rewards.redemptions.length) {
       history = `<h2 class="h-section">Your prizes</h2><div class="list">${Rewards.redemptions.map((r) => `
         <div class="list-row"><span class="list-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
         ${r.status === "fulfilled" ? `<span class="pill pill--known">${UI.icon("check")} Done</span>` : `<span class="pill pill--learning">On its way</span>`}</div>`).join("")}</div>`;
     }
-    return `<header class="hero hero--rani"><h1>Tiffin &amp; prizes</h1><p class="hero-sub">Snacks come from real learning. Swap them for real treats.</p></header>
+    return `<header class="hero hero--rani"><h1>Tiffin &amp; prizes</h1><p class="hero-sub">Snacks add up to dosas. Dosas buy real treats, and once a dosa’s spent it’s gone, so use it or save up.</p></header>
       <section class="screen">
-        <div class="panel earn">${earn}</div>
-        <h2 class="h-section">Prize shop</h2>
+        <div class="panel tiffin">${this.tiffinRow(36)}${this.dosaBar()}</div>
+        <h2 class="h-section">Prizes</h2>
         <div class="prizes">${prizes}</div>
+        <p class="muted small center">You have ${d} ${d === 1 ? "dosa" : "dosas"}. Saving up is always an option.</p>
+        <h2 class="h-section">How snacks add up</h2>
+        <div class="exchange" aria-label="5 samosas make a bhajiya, 5 bhajiyas make a mango, 4 mangoes make a dosa">
+          <span>5 ${UI.snack("samosa", 22)}</span><span class="arrow">→</span><span>1 ${UI.snack("bhajiya", 22)}</span>
+          <span>5 ${UI.snack("bhajiya", 22)}</span><span class="arrow">→</span><span>1 ${UI.snack("mango", 22)}</span>
+          <span>4 ${UI.snack("mango", 22)}</span><span class="arrow">→</span><span>1 ${UI.snack("dosa", 22)}</span>
+        </div>
+        <div class="panel earn">${earn}</div>
         ${history}
       </section>`;
   },
@@ -270,9 +285,12 @@ const Views = {
   redeemAsk(id) {
     const p = PRIZES.find((x) => x.id === id);
     if (!p) return;
+    const cost = p.cost.dosa || 0;
+    const left = Rewards.balance("dosa") - cost;
     UI.openSheet(`<h2 class="sheet-title">${UI.esc(p.title)}?</h2>
-      <p>Swap <b>${UI.esc(Rewards.costText(p.cost))}</b> for this. Mihir gets an email straight away.</p>
-      <div class="row row--stack"><button type="button" class="btn" data-act="redeem" data-id="${UI.esc(p.id)}">Yes, claim it</button><button type="button" class="btn btn--ghost" data-close-sheet>Not now</button></div>`, "Claim a prize");
+      <p>This uses <b>${UI.esc(Rewards.costText(p.cost))}</b>. Once ${cost === 1 ? "it’s" : "they’re"} spent ${cost === 1 ? "it’s" : "they’re"} gone, and you’ll have ${left} ${left === 1 ? "dosa" : "dosas"} left.</p>
+      <p class="muted">Mihir gets an email straight away.</p>
+      <div class="row row--stack"><button type="button" class="btn" data-act="redeem" data-id="${UI.esc(p.id)}">Yes, spend ${UI.esc(Rewards.costText(p.cost))}</button><button type="button" class="btn btn--ghost" data-close-sheet>Keep saving</button></div>`, "Spend dosas on a prize");
   },
 
   ideas: { kind: "section", draft: "" },
