@@ -46,7 +46,7 @@ const Welcome = {
       {
         art: "talk",
         title: "Real Hindi, not textbook Hindi",
-        body: `<p><b>Talk</b>: practise conversations, like Aji ringing on a Sunday or Uday over chai (Team Cockroach, obviously). The tutor plays them and gently fixes your Hindi.</p>
+        body: `<p><b>Talk</b>: practise conversations, like Aji ringing on a Sunday or agreeing on politics with Uday. The tutor plays them and gently fixes your Hindi.</p>
           <p><b>News</b>: paste a Hindi article and read it with help, saving the new words as you go.</p>
           <p>There’s also a <b>word of the day</b>, and you can look up any word you want.</p>`
       },
