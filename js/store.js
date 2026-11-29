@@ -1,0 +1,173 @@
+// Local-first state. Everything Rohan does is saved on the phone straight away,
+// so the app works offline and never loses progress if sync is down. Sync.js
+// pushes a copy to Supabase when it's configured.
+
+const DAY = 864e5;
+
+const Store = {
+  KEY: "hindi-lessons-v1",
+  // Days until a word is due again, by Leitner box (index = box). Box 3+ is "known".
+  INTERVALS: [0, 0, 1, 3, 7, 16, 35],
+  KNOWN_BOX: 3,
+  MAX_BOX: 6,
+  state: null,
+  listeners: [],
+
+  blank() {
+    return {
+      v: 1,
+      name: "Rohan",
+      settings: { roman: false, rate: 0.85, theme: "system", t: 0 },
+      words: {},
+      days: [],
+      t: 0
+    };
+  },
+
+  storage() {
+    try { return typeof localStorage !== "undefined" ? localStorage : null; } catch (e) { return null; }
+  },
+
+  load() {
+    this.state = this.blank();
+    const ls = this.storage();
+    if (!ls) return this.state;
+    try {
+      const saved = JSON.parse(ls.getItem(this.KEY) || "null");
+      if (saved && saved.v === 1) {
+        this.state = Object.assign(this.blank(), saved);
+        this.state.settings = Object.assign(this.blank().settings, saved.settings || {});
+      }
+    } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
+    return this.state;
+  },
+
+  save(fromSync) {
+    this.state.t = Date.now();
+    const ls = this.storage();
+    if (ls) { try { ls.setItem(this.KEY, JSON.stringify(this.state)); } catch (e) { /* storage full or blocked */ } }
+    this.listeners.forEach((fn) => { try { fn(fromSync); } catch (e) { console.error(e); } });
+  },
+
+  onChange(fn) { this.listeners.push(fn); },
+
+  today(now) { return new Date(now || Date.now()).toLocaleDateString("en-CA"); },
+
+  practised(now) {
+    const d = this.today(now);
+    if (!this.state.days.includes(d)) { this.state.days.push(d); this.state.days = this.state.days.slice(-400); }
+  },
+
+  daysThisMonth(now) {
+    const m = this.today(now).slice(0, 7);
+    return this.state.days.filter((d) => d.startsWith(m)).length;
+  },
+
+  rec(hi) { return this.state.words[hi] || null; },
+
+  status(hi) {
+    const r = this.rec(hi);
+    if (!r) return null;
+    return r.box >= this.KNOWN_BOX ? "known" : "learning";
+  },
+
+  // Creates the record if needed. `item` is a dictionary item or any
+  // {hi, rom, en, kind} (later: words saved from news or conversations).
+  ensure(item, now) {
+    now = now || Date.now();
+    let r = this.state.words[item.hi];
+    if (!r) {
+      r = { hi: item.hi, rom: item.rom || "", en: item.en || "", kind: item.kind === "phrase" ? "phrase" : "word",
+        note: item.note || "", src: item.section || item.src || "", box: 1, due: now, right: 0, wrong: 0, added: now, t: now };
+      this.state.words[item.hi] = r;
+    }
+    return r;
+  },
+
+  setBox(r, box, now) {
+    r.box = Math.max(1, Math.min(this.MAX_BOX, box));
+    r.due = now + this.INTERVALS[r.box] * DAY;
+    r.t = now;
+  },
+
+  markKnown(item, now) {
+    now = now || Date.now();
+    const r = this.ensure(item, now);
+    if (r.box < this.KNOWN_BOX) this.setBox(r, this.KNOWN_BOX, now);
+    this.practised(now);
+    this.save();
+    return r;
+  },
+
+  markLearning(item, now) {
+    now = now || Date.now();
+    const r = this.ensure(item, now);
+    this.setBox(r, 1, now);
+    this.practised(now);
+    this.save();
+    return r;
+  },
+
+  // A quiz or review answer. Wrong answers cost nothing except seeing the word sooner.
+  answer(item, correct, now) {
+    now = now || Date.now();
+    const r = this.ensure(item, now);
+    if (correct) { r.right++; this.setBox(r, r.box + 1, now); }
+    else { r.wrong++; this.setBox(r, 1, now); }
+    this.practised(now);
+    this.save();
+    return r;
+  },
+
+  remove(hi) { delete this.state.words[hi]; this.save(); },
+
+  all() { return Object.values(this.state.words); },
+
+  due(now) {
+    now = now || Date.now();
+    return this.all().filter((r) => r.due <= now).sort(this.hardestFirst);
+  },
+
+  hardest(n) { return this.all().sort(this.hardestFirst).slice(0, n); },
+
+  hardestFirst(a, b) { return a.box - b.box || (b.wrong - b.right) - (a.wrong - a.right) || a.due - b.due; },
+
+  counts() {
+    const all = this.all();
+    const known = all.filter((r) => r.box >= this.KNOWN_BOX);
+    return {
+      words: known.filter((r) => r.kind === "word").length,
+      phrases: known.filter((r) => r.kind === "phrase").length,
+      learning: all.length - known.length
+    };
+  },
+
+  // Merging two copies of the state (this phone and the cloud). Each word keeps
+  // whichever side changed it last; practice days are combined, so a phone that
+  // was offline for a week never undoes anything.
+  merge(local, remote) {
+    if (!remote || remote.v !== 1) return local;
+    const out = Object.assign(this.blank(), local);
+    out.words = Object.assign({}, local.words);
+    for (const [k, r] of Object.entries(remote.words || {})) {
+      if (!out.words[k] || (r.t || 0) > (out.words[k].t || 0)) out.words[k] = r;
+    }
+    out.days = Array.from(new Set([...(local.days || []), ...(remote.days || [])])).sort().slice(-400);
+    if ((remote.settings?.t || 0) > (local.settings?.t || 0)) { out.settings = remote.settings; out.name = remote.name || out.name; }
+    return out;
+  },
+
+  setName(name) {
+    this.state.name = name;
+    this.state.settings.t = Date.now();
+    this.save();
+  },
+
+  setSetting(key, value) {
+    this.state.settings[key] = value;
+    this.state.settings.t = Date.now();
+    this.save();
+  }
+};
+
+if (typeof module !== "undefined") module.exports = Store;
