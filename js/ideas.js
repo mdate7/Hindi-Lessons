@@ -10,7 +10,7 @@ const Ideas = {
   async load() {
     if (!Sync.user) return;
     const { data, error } = await Sync.client.from("requests").select("*").eq("user_id", Sync.user.id)
-      .order("created_at", { ascending: false });
+      .neq("kind", "word").order("created_at", { ascending: false });
     if (error) { console.error(error); return; }
     this.mine = data;
   },
@@ -44,6 +44,7 @@ const Ideas = {
 
 const Admin = {
   requests: null,
+  words: null,
   redemptions: null,
 
   async load() {
@@ -55,7 +56,9 @@ const Admin = {
     if (req.error || red.error) { console.error(req.error || red.error); return; }
     // Most wanted first, finished things last.
     const done = (s) => (s === "shipped" || s === "not_now" ? 1 : 0);
-    this.requests = req.data.sort((a, b) => done(a.status) - done(b.status) || b.votes - a.votes);
+    // Word look-ups are listed separately from section and feature requests.
+    this.words = req.data.filter((r) => r.kind === "word");
+    this.requests = req.data.filter((r) => r.kind !== "word").sort((a, b) => done(a.status) - done(b.status) || b.votes - a.votes);
     this.redemptions = red.data;
   },
 
@@ -64,6 +67,13 @@ const Admin = {
     if (error) throw new Error("Couldn’t update that.");
     const r = this.redemptions.find((x) => x.id === id);
     if (r) r.status = "fulfilled";
+  },
+
+  async markWordAdded(id) {
+    const { error } = await Sync.client.from("requests").update({ status: "shipped", updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) throw new Error("Couldn’t update that.");
+    const w = (this.words || []).find((x) => x.id === id);
+    if (w) w.status = "shipped";
   },
 
   async saveRequest(id, status, reply) {

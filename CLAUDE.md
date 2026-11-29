@@ -26,6 +26,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `styles/app.css` | Components and screens |
 | `js/config.js` | Supabase URL and publishable key (public by design) |
 | `js/data.js` | `SECTIONS`: every lesson's words and phrases (`kind: word, phrase or letter`) |
+| `js/wordbank.js` | `WORD_BANK`: ~300 everyday words by topic, added to `DICTIONARY` (skipping anything a section teaches) |
 | `js/script-help.js` | `Script.breakdown(text)` splits Devanagari into letters and sounds for script help |
 | `js/speech.js` | `Speech.say(text, slow)` uses the phone's Hindi voice |
 | `js/store.js` | `Store`: local-first state and spaced repetition (Leitner boxes) |
@@ -37,12 +38,13 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/ai.js` | `AI.call(action, payload)`: calls the `tutor` Edge Function (needs sign-in) |
 | `js/news.js` | `News`: saved articles, their words and phrases, tappable/highlighted paragraphs |
 | `js/talk.js` | `Talk` (practice conversations, presets in `PRESET_SCENARIOS`) and `Voice` (speech-to-text) |
+| `js/words.js` | `Lookup` (ask the tutor for any word; logged as a `word` request) and `Wotd` (word of the day) |
 | `js/quiz.js` | `Quiz`: the quiz engine used by sections, reviews and "Quiz my words" |
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
-| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, with fixed JSON output shapes and a daily cap |
+| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, `word`, with fixed JSON output shapes and a daily cap |
 | `tests/logic.test.js` | Node tests for `Store` and `Script` (`node tests/logic.test.js`) |
 
 ## Spaced repetition
@@ -63,6 +65,12 @@ Snacks live in `Store.state.snacks`. **Earned counters only ever go up**, and mi
 | Dosa | Only by rolling up 4 mangoes |
 
 Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir. `snacks.v = 2` marks the one-currency version; older copies (where sections paid a dosa) are upgraded on load and before every sync merge.
+
+## Words
+
+- **Adding words:** lesson words go in a section in `js/data.js`; everyday words go in a topic in `js/wordbank.js`. Same line format: `[Hindi, romanisation, English, optional note]`. Tests check for duplicates and missing fields.
+- **Look-ups:** typing a word in the Words search and pressing Enter (or "Ask the tutor for …") calls the tutor's `word` action. The look-up is logged as a `requests` row with `kind = 'word'` (no email); Mihir sees these in his admin screen, and they're kept out of Rohan's Ideas list.
+- **Word of the day:** `Wotd.today()` picks from words Rohan hasn't met yet, stable for the day (hashed from the date), with no repeats for 30 days. An example sentence is fetched from the tutor once a day and kept in `Store.state.wotd`. It's never a notification, just a card on Home.
 
 ## The AI tutor (Phase 3)
 

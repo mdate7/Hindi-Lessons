@@ -309,3 +309,18 @@ textarea { font: 16px/1.4 var(--font-body); padding: 10px 12px; border: 2px soli
 .exchange { display: grid; grid-template-columns: auto auto auto; justify-content: center; align-items: center; gap: 6px 10px; font-weight: 700; font-size: 18px; }
 .exchange span { display: inline-flex; align-items: center; gap: 4px; }
 .exchange .arrow { color: var(--muted); }
+
+/* Word bank topics, tutor look-up, word of the day */
+.topic { flex-direction: row; align-items: center; gap: 10px; }
+.topic select { flex: 1; }
+.lookup-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; background: var(--marigold-soft); border-bottom: 1px solid var(--line); font-size: 15px; }
+.lookup { display: flex; flex-direction: column; gap: 10px; border-color: var(--marigold); }
+.lookup-entry { border-top: 1px solid var(--line); padding-top: 10px; }
+.lookup-entry p { margin: 4px 0 0; }
+.lookup-hi { font: 800 30px/1.2 var(--font-display); color: var(--rani); }
+.example { font-size: 18px; line-height: 1.6; }
+.wotd { display: flex; flex-direction: column; gap: 8px; border-color: var(--marigold); }
+.wotd-main { display: flex; align-items: center; gap: 6px; }
+.wotd-hi { font: 800 44px/1.15 var(--font-display); color: var(--rani); }
+.wotd-en { margin: 0; font-size: 18px; }
+.wotd .btn--sm { align-self: flex-start; }

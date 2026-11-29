@@ -36,6 +36,14 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [ ] Mihir: run the Phase 3 migration, deploy `tutor` and set `ANTHROPIC_API_KEY` (see PR #3)
 - [ ] Show Mihir tutor usage (calls per day) in the admin screen
 
+## Words
+
+- [x] Word bank of ~300 everyday words, by topic, in the Dictionary
+- [x] Look up any word with the tutor; look-ups are logged for Mihir as word requests
+- [x] Word of the day on Home (unknown words first, example sentence, no repeats for 30 days)
+- [ ] Mihir: run the word-requests migration and redeploy `tutor` (see PR #5)
+- [ ] Add the best looked-up words to the word bank every so often
+
 ## Later / ideas
 
 - [ ] Play Store version: wrap the PWA as a Trusted Web Activity (Bubblewrap or PWABuilder) on the internal testing track

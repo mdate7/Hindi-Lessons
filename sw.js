@@ -1,6 +1,6 @@
 // Bump CACHE_NAME whenever a JS or CSS file is added or renamed, so phones
 // drop the old copy (see CLAUDE.md → Shipping).
-const CACHE_NAME = "hindi-v3";
+const CACHE_NAME = "hindi-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   "./styles/app.css",
   "./js/config.js",
   "./js/data.js",
+  "./js/wordbank.js",
   "./js/script-help.js",
   "./js/speech.js",
   "./js/store.js",
@@ -20,6 +21,7 @@ const CORE_ASSETS = [
   "./js/ai.js",
   "./js/news.js",
   "./js/talk.js",
+  "./js/words.js",
   "./js/quiz.js",
   "./js/views.js",
   "./js/app.js",

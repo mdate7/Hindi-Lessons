@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -284,6 +284,45 @@ test("sync: articles and scenarios merge record by record, deletions included", 
   assert.strictEqual(m.articles.y.deleted, true);
   assert.strictEqual(m.articles.z.title_en, "new");
   assert.strictEqual(m.scenarios.s1.title, "Shop");
+});
+
+test("word bank: 300+ everyday words, complete and in Devanagari, none duplicated", () => {
+  const bank = DICTIONARY.filter((d) => d.section === "bank");
+  assert.ok(bank.length >= 300, "bank has " + bank.length);
+  const all = Object.values(WORD_BANK).flat();
+  assert.strictEqual(new Set(all.map((r) => r[0])).size, all.length, "a word appears twice in the bank");
+  for (const r of all) {
+    assert.ok(Script.isHindi(r[0]) && r[1] && r[2], "incomplete bank line: " + r.join(" | "));
+    assert.ok(Script.breakdown(r[0]).some((g) => !g.sep), "no letters in " + r[0]);
+  }
+});
+
+test("word of the day: same word all day, unknown words first, no repeats for 30 days", () => {
+  Store.load();
+  const day = (n) => Date.UTC(2026, 11, 1, 12) + n * 864e5;
+  const w1 = Wotd.today(day(0));
+  assert.strictEqual(Wotd.today(day(0) + 3600e3).hi, w1.hi, "stable through the day");
+  assert.strictEqual(Store.rec(w1.hi), null, "a word Rohan hasn't met");
+  const seen = new Set([w1.hi]);
+  for (let n = 1; n < 30; n++) seen.add(Wotd.today(day(n)).hi);
+  assert.strictEqual(seen.size, 30, "30 different words in 30 days");
+});
+
+test("word of the day: skips words Rohan already has", () => {
+  Store.load();
+  const words = DICTIONARY.filter((d) => d.kind === "word");
+  words.slice(0, words.length - 1).forEach((w) => Store.ensure(w));
+  const w = Wotd.today(Date.UTC(2026, 11, 5, 12));
+  assert.strictEqual(w.hi, words[words.length - 1].hi);
+});
+
+test("word of the day: two phones on the same day keep the first pick", () => {
+  const a = { date: "2026-12-01", hi: "हवा", t: 100, example: null };
+  const b = { date: "2026-12-01", hi: "पेड़", t: 200, example: { hi: "x" } };
+  const m = Wotd.merge(a, b);
+  assert.strictEqual(m.hi, "हवा");
+  assert.strictEqual(Wotd.merge(a, { date: "2026-12-02", hi: "नदी", t: 50 }).hi, "नदी");
+  assert.strictEqual(Wotd.mergeHistory([{ date: "1", hi: "a" }], [{ date: "1", hi: "b" }, { date: "2", hi: "c" }]).length, 2);
 });
 
 console.log(`\n${passed} tests passed`);

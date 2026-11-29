@@ -3,7 +3,8 @@
 
 const Views = {
   learn: { id: null, idx: 0, revealed: false },
-  words: { tab: "mine", filter: "all", query: "" },
+  words: { tab: "mine", filter: "all", query: "", topic: "all" },
+  wotdOpen: false,
 
   section(id) { return SECTIONS.find((s) => s.id === id); },
 
@@ -50,6 +51,7 @@ const Views = {
       </header>
       <section class="screen">
         <div class="panel panel--teal">${review}</div>
+        ${this.wotdCard()}
         <p class="progress-line"><b>${c.words}</b> ${c.words === 1 ? "word" : "words"} · <b>${c.phrases}</b> ${c.phrases === 1 ? "phrase" : "phrases"} known · practised <b>${Store.daysThisMonth()}</b> ${Store.daysThisMonth() === 1 ? "day" : "days"} this month</p>
         ${this.tiffinCard()}
         <div class="h-row"><h2 class="h-section">Sections</h2><a href="#ideas/section" class="small-link">+ Request one</a></div>
@@ -139,20 +141,75 @@ const Views = {
     else if (W.tab === "phrases") {
       const extra = Store.all().filter((r) => r.kind === "phrase" && !DICTIONARY.some((d) => d.hi === r.hi));
       rows = DICTIONARY.filter((d) => d.kind === "phrase").concat(extra);
-    } else rows = DICTIONARY.filter((d) => d.kind === "word");
+    } else {
+      rows = DICTIONARY.filter((d) => d.kind === "word");
+      if (W.topic !== "all") rows = rows.filter((d) => d.topic === W.topic || d.section === W.topic);
+    }
     const q = W.query.trim().toLowerCase();
     if (q) rows = rows.filter((r) => r.hi.includes(W.query.trim()) || (r.rom || "").toLowerCase().includes(q) || (r.en || "").toLowerCase().includes(q));
     if (W.filter !== "all") rows = rows.filter((r) => (Store.status(r.hi) || "new") === W.filter);
+    // Searching for something that isn't here? Offer the tutor.
+    const cta = q && typeof AI !== "undefined" && AI.available() && !(Lookup.entries && Lookup.query === W.query.trim())
+      ? `<div class="lookup-cta"><span>${rows.length ? "Not what you meant?" : "Not in the dictionary yet."}</span><button type="button" class="btn btn--sm" data-act="lookup">Ask the tutor for “${UI.esc(W.query.trim())}”</button></div>` : "";
     if (!rows.length) {
-      return `<p class="empty">${W.tab === "mine" && !Store.all().length ? "Nothing here yet. Words you mark “I know this” or meet in quizzes land here." : "No matches."}</p>`;
+      return cta + `<p class="empty">${W.tab === "mine" && !Store.all().length ? "Nothing here yet. Words you mark “I know this” or meet in quizzes land here." : "No matches."}</p>`;
     }
-    return rows.map((r) => {
+    return (rows.length ? "" : cta) + rows.map((r) => {
       const st = Store.status(r.hi);
       const right = st === "known" ? `<span class="pill pill--known">${UI.icon("check")} Known</span>`
         : st ? `<span class="pill pill--learning">Learning</span>`
         : `<button type="button" class="btn btn--sm btn--ghost" data-add="${UI.esc(r.hi)}">+ Add</button>`;
-      return `<div class="list-row">${UI.hi(r.hi, "list-hi")}<span class="list-mid">${UI.esc(r.en)}<br><small class="muted">${UI.esc(r.rom)}</small></span>${right}</div>`;
-    }).join("");
+      return `<div class="list-row">${UI.hi(r.hi, "list-hi")}<span class="list-mid">${UI.esc(r.en)}${r.note ? ` <small class="muted">(${UI.esc(r.note)})</small>` : ""}<br><small class="muted">${UI.esc(r.rom)}</small></span>${right}</div>`;
+    }).join("") + cta;
+  },
+
+  // The tutor's answer to "what's the Hindi for …?"
+  lookupPanel() {
+    if (Lookup.busy) return `<div class="panel lookup"><p class="muted">Asking the tutor about “${UI.esc(Lookup.query)}”…</p></div>`;
+    if (Lookup.error) return `<div class="panel lookup"><p class="error" role="alert">${UI.esc(Lookup.error)}</p></div>`;
+    if (!Lookup.entries) return "";
+    const body = Lookup.entries.length ? Lookup.entries.map((e) => {
+      const st = Store.status(e.hi);
+      const right = st ? `<span class="pill ${st === "known" ? "pill--known" : "pill--learning"}">${st === "known" ? "Known" : "In My words"}</span>`
+        : `<button type="button" class="btn btn--sm" data-act="lookup-save" data-hi="${UI.esc(e.hi)}" data-no-script>+ My words</button>`;
+      return `<div class="lookup-entry">
+        <div class="h-row">${UI.hi(e.hi, "lookup-hi")}${right}</div>
+        <p><b>${UI.esc(e.en)}</b> · ${UI.esc(e.rom)}${e.note ? ` <small class="muted">(${UI.esc(e.note)})</small>` : ""}</p>
+        ${e.example ? `<p class="example"><span lang="hi">${News.renderParagraph(e.example.hi, [])}</span><br><small class="muted">${UI.esc(e.example.rom)} · ${UI.esc(e.example.en)}</small></p>` : ""}
+      </div>`;
+    }).join("") : `<p>The tutor couldn’t find a Hindi word for “${UI.esc(Lookup.query)}”. Try another spelling, or the English word.</p>`;
+    return `<div class="panel lookup"><div class="h-row"><h2>“${UI.esc(Lookup.query)}”</h2><button type="button" class="icon-btn" data-act="lookup-close" aria-label="Close">${UI.icon("close")}</button></div>${body}
+      <p class="muted small">Mihir can see words you’ve looked up, so the good ones can go in the dictionary.</p></div>`;
+  },
+
+  topicSelect() {
+    const W = this.words;
+    const opt = (v, label) => `<option value="${UI.esc(v)}" ${W.topic === v ? "selected" : ""}>${UI.esc(label)}</option>`;
+    return `<label class="topic">Topic<select data-act="words-topic">${opt("all", "All topics")}
+      <optgroup label="Everyday words">${BANK_TOPICS.map((t) => opt(t, t)).join("")}</optgroup>
+      <optgroup label="Sections">${SECTIONS.filter((x) => x.kind === "word").map((x) => opt(x.id, x.en)).join("")}</optgroup>
+    </select></label>`;
+  },
+
+  wotdCard() {
+    const w = Wotd.today();
+    const it = Wotd.item(w);
+    if (!w.example && !w.exampleTried && typeof AI !== "undefined" && AI.available()) {
+      Wotd.loadExample().then((got) => { if (got && location.hash.replace(/^#/, "") in { "": 1, home: 1 }) App.render(true); });
+    }
+    const st = Store.status(w.hi);
+    const open = this.wotdOpen || w.revealed;
+    const save = st ? `<span class="pill ${st === "known" ? "pill--known" : "pill--learning"}">${st === "known" ? "Known" : "In My words"}</span>`
+      : `<button type="button" class="btn btn--sm" data-act="wotd-save">+ My words</button>`;
+    return `<section class="panel wotd" aria-label="Word of the day">
+      <div class="h-row"><h2>Word of the day</h2><span class="muted small">${UI.esc(it.topic || (Views.section(it.section) || {}).en || "")}</span></div>
+      <div class="wotd-main">${UI.hi(w.hi, "wotd-hi")}
+        <button type="button" class="icon-btn" data-say="${UI.esc(w.hi)}" aria-label="Hear it">${UI.icon("speaker")}</button></div>
+      ${open ? `<p class="wotd-en"><b>${UI.esc(it.en)}</b> · ${UI.esc(it.rom)}${it.note ? ` <small class="muted">(${UI.esc(it.note)})</small>` : ""}</p>
+        ${w.example ? `<p class="example"><span lang="hi">${News.renderParagraph(w.example.hi, [w])}</span><br><small class="muted">${UI.esc(w.example.rom)} · ${UI.esc(w.example.en)}</small></p>` : ""}
+        <div class="row">${save}</div>`
+        : `<button type="button" class="btn btn--ghost btn--sm" data-act="wotd-reveal">What does it mean?</button>`}
+    </section>`;
   },
 
   wordsPage(tab) {
@@ -168,6 +225,8 @@ const Views = {
       <section class="screen">
         <label class="search">${UI.icon("search")}<span class="sr">Search</span><input id="word-search" type="search" placeholder="Search in Hindi or English" value="${UI.esc(W.query)}" autocomplete="off"></label>
         <div class="chips">${chip("all", "All")}${chip("known", "Known")}${chip("learning", "Learning")}${W.tab === "mine" ? "" : chip("new", "Not yet")}</div>
+        ${W.tab === "dict" ? this.topicSelect() : ""}
+        ${this.lookupPanel()}
         ${W.tab === "mine" && all.length ? `<div class="panel panel--teal panel--row"><div><b>Quiz my words</b><br><span class="soft">10 questions, hardest words first</span></div><button type="button" class="btn btn--gold" data-act="quiz-mine">Start</button></div>` : ""}
         <div class="list" id="word-list">${this.wordsList()}</div>
       </section>`;
@@ -347,6 +406,11 @@ const Views = {
       ${Admin.redemptions ? `<div class="prizes">${owedHtml}</div>` : `<p class="muted">Loading…</p>`}
       <h2 class="h-section">Requests</h2>
       ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
+      <h2 class="h-section">Words Rohan looked up</h2>
+      ${!Admin.words ? `<p class="muted">Loading…</p>` : Admin.words.length ? `<div class="list">${Admin.words.map((w) => `
+        <div class="list-row"><span class="list-mid"><b>${UI.esc(w.body)}</b><br><small class="muted">${new Date(w.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
+        ${w.status === "shipped" ? `<span class="pill pill--known">Added</span>` : `<button type="button" class="btn btn--sm btn--ghost" data-act="admin-word-added" data-id="${UI.esc(w.id)}">Mark added</button>`}</div>`).join("")}</div>
+        <p class="muted small">To add words to the dictionary, ask Claude to put them in <code>js/wordbank.js</code>.</p>` : `<p class="muted">None yet.</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
     </section>`;
   },
