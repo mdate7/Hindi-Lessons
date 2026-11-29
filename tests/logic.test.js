@@ -157,18 +157,18 @@ test("rewards: a bhajiya per 10 known words, paid once, never taken back", () =>
   assert.strictEqual(Rewards.balance("bhajiya"), 1);
 });
 
-test("rewards: a dosa when every line in a section is known, once", () => {
+test("rewards: a mango when every line in a section is known, once", () => {
   Store.load();
   const colours = ITEMS.filter((i) => i.section === "colours");
   colours.slice(0, -1).forEach((w) => Store.markKnown(w));
   Rewards.check();
-  assert.strictEqual(Rewards.balance("dosa"), 0);
+  assert.strictEqual(Store.state.snacks.earned.mango, 0);
   Store.markKnown(colours[colours.length - 1]);
   const msgs = Rewards.check();
-  assert.strictEqual(Rewards.balance("dosa"), 1);
+  assert.strictEqual(Store.state.snacks.earned.mango, 1);
   assert.ok(msgs.some((m) => m.includes("Colours")));
   Rewards.check();
-  assert.strictEqual(Rewards.balance("dosa"), 1);
+  assert.strictEqual(Store.state.snacks.earned.mango, 1);
 });
 
 test("rewards: an Alphonso mango for 25 words in long-term memory", () => {
@@ -176,21 +176,47 @@ test("rewards: an Alphonso mango for 25 words in long-term memory", () => {
   const now = Date.now();
   DICTIONARY.slice(0, 25).forEach((w) => { const r = Store.ensure(w, now); r.box = 5; });
   Rewards.check();
-  assert.strictEqual(Rewards.balance("mango"), 1);
+  // One mango for the 25 long-term words (the first 25 words also finish
+  // Greetings, which pays a second mango of its own).
+  assert.strictEqual(Store.state.snacks.mangoMilestone, 1);
+  assert.strictEqual(Store.state.snacks.earned.mango, 2);
 });
 
-test("rewards: prize affordability and what's left to go", () => {
+test("rewards: snacks roll up 5 / 5 / 4 into dosas automatically", () => {
   Store.load();
-  const p = PRIZES.find((x) => x.id === "buy-dosa");
-  Store.state.snacks.earned.samosa = 7;
-  assert.strictEqual(Rewards.canAfford(p), false);
-  assert.strictEqual(Rewards.toGo(p), "3 more samosas");
-  Store.state.snacks.earned.samosa = 9;
-  assert.strictEqual(Rewards.toGo(p), "1 more samosa");
-  Store.state.snacks.earned.samosa = 12;
-  Store.state.snacks.spent.samosa = 2;
-  assert.strictEqual(Rewards.canAfford(p), true);
-  assert.strictEqual(Rewards.balance("samosa"), 10);
+  const e = Store.state.snacks.earned;
+  e.samosa = 12; e.bhajiya = 9; e.mango = 3;          // 12 + 45 + 75 = 132 samosas' worth
+  assert.strictEqual(Rewards.balanceValue(), 132);
+  assert.deepStrictEqual(plain(Rewards.breakdown(132)), { dosa: 1, mango: 1, bhajiya: 1, samosa: 2 });
+  assert.strictEqual(Rewards.balance("dosa"), 1);
+  assert.strictEqual(Rewards.nextDosa(), 0.32);
+});
+
+test("rewards: only dosas buy prizes, and spending them is final", () => {
+  Store.load();
+  const pint = PRIZES.find((x) => x.id === "pint");
+  const meal = PRIZES.find((x) => x.id === "meal-out");
+  const breakfast = PRIZES.find((x) => x.id === "dosa-breakfast");
+  assert.ok(PRIZES.every((p) => Object.keys(p.cost).join() === "dosa"));
+  assert.deepStrictEqual([pint.cost.dosa, meal.cost.dosa, breakfast.cost.dosa], [1, 5, 10]);
+  Store.state.snacks.earned.mango = 22;                  // 5.5 dosas' worth
+  assert.strictEqual(Rewards.canAfford(meal), true);
+  assert.strictEqual(Rewards.toGo(breakfast), "5 more dosas");
+  Store.state.snacks.spent.dosa = 5;                     // spent on the meal out
+  assert.strictEqual(Rewards.balance("dosa"), 0);
+  assert.strictEqual(Rewards.balance("mango"), 2);
+  assert.strictEqual(Rewards.canAfford(pint), false);
+  assert.strictEqual(Rewards.toGo(pint), "1 more dosa");
+});
+
+test("rewards: old section dosas become mangoes, and can't come back through sync", () => {
+  const old = { earned: { samosa: 4, bhajiya: 1, dosa: 2, mango: 1 }, spent: {}, sections: { colours: 1, family: 2 } };
+  const upgraded = Object.assign(Store.blank(), { snacks: Store.mergeSnacks(Store.blankSnacks(), old) });
+  const stale = Object.assign(Store.blank(), { snacks: old });
+  const m = Store.merge(upgraded, stale);
+  assert.strictEqual(m.snacks.earned.dosa, 0);
+  assert.strictEqual(m.snacks.earned.mango, 3);
+  assert.strictEqual(m.snacks.v, 2);
 });
 
 test("rewards: syncing two phones keeps the larger snack counts", () => {

@@ -25,6 +25,7 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Requests and voting: new section or feature, upvotes, status, Mihir's replies; email to Mihir (Edge Function + Resend)
 - [x] "Request a section" link on Home
 - [ ] Mihir: run the Phase 2 migration, add yourself to `admins`, deploy `notify` and set its secrets (see PR #2)
+- [x] Snacks as one currency (5 samosas = 1 bhajiya, 5 bhajiyas = 1 mango, 4 mangoes = 1 dosa); only dosas buy prizes: a pint (1), a meal out (5), a many-dosa breakfast (10)
 - [ ] Let Mihir edit prizes from the admin screen instead of `js/prizes.js`
 
 ## Phase 3 — AI features

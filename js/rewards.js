@@ -1,6 +1,7 @@
 // Snacks and the prize shop. Snacks are only ever paid for real learning:
-// finishing a quiz, words reaching "known", whole sections known, and words
-// staying in long-term memory. Nothing is ever taken away.
+// finishing a quiz, words reaching "known", whole sections known, mastered
+// conversations and articles, and words in long-term memory. Earnings are
+// never taken away; only Rohan spending dosas on a prize lowers his balance.
 
 const Rewards = {
   checking: false,
@@ -8,31 +9,49 @@ const Rewards = {
 
   s() { return Store.state.snacks; },
 
-  balance(id) { return Math.max(0, (this.s().earned[id] || 0) - (this.s().spent[id] || 0)); },
+  // Worth of a {snack: count} bag, in samosas.
+  value(bag) {
+    return SNACKS.reduce((sum, sn) => sum + (Number((bag || {})[sn.id]) || 0) * sn.value, 0);
+  },
 
-  totalEarned() { return Object.values(this.s().earned).reduce((a, b) => a + b, 0); },
+  // Everything earned minus everything spent, in samosas. Rohan's snacks are
+  // this one number shown in the biggest pieces possible.
+  balanceValue() { return Math.max(0, this.value(this.s().earned) - this.value(this.s().spent)); },
 
-  canAfford(prize) { return Object.entries(prize.cost).every(([k, n]) => this.balance(k) >= n); },
+  // e.g. 237 → {dosa: 2, mango: 1, bhajiya: 2, samosa: 2}
+  breakdown(v) {
+    const out = {};
+    for (const sn of SNACKS.slice().reverse()) { out[sn.id] = Math.floor(v / sn.value); v -= out[sn.id] * sn.value; }
+    return out;
+  },
 
-  // How close a prize is, 0–1, judged by its scarcest ingredient.
-  progress(prize) { return Math.min(...Object.entries(prize.cost).map(([k, n]) => Math.min(1, this.balance(k) / n))); },
+  balance(id) { return this.breakdown(this.balanceValue())[id] || 0; },
 
-  // "3 more samosas" for the ingredient still missing the most.
+  totalEarned() { return this.value(this.s().earned); },
+
+  // 0–1, how far through the current dosa he is.
+  nextDosa() { return (this.balanceValue() % 100) / 100; },
+
+  canAfford(prize) { return this.balanceValue() >= this.value(prize.cost); },
+
+  progress(prize) { return Math.min(1, this.balanceValue() / this.value(prize.cost)); },
+
+  // "3 more dosas": whole dosas still needed, counting the part-made one.
   toGo(prize) {
-    const missing = Object.entries(prize.cost).map(([k, n]) => [k, n - this.balance(k)]).filter(([, m]) => m > 0);
-    if (!missing.length) return "";
-    missing.sort((a, b) => b[1] - a[1]);
-    const [k, m] = missing[0];
-    const sn = SNACKS.find((x) => x.id === k);
-    return `${m} more ${m === 1 ? sn.one : sn.plural}`;
+    const rem = this.value(prize.cost) - this.balanceValue();
+    if (rem <= 0) return "";
+    const n = Math.ceil(rem / 100);
+    return `${n} more ${n === 1 ? "dosa" : "dosas"}`;
   },
 
   costText(cost) {
     return Object.entries(cost).map(([k, n]) => {
-      const sn = SNACKS.find((x) => x.id === k);
+      const sn = SNACKS.find((x) => x.id === k) || { one: k, plural: k };
       return `${n} ${n === 1 ? sn.one : sn.plural}`;
     }).join(" + ");
   },
+
+  dosasSeen: null, // in memory only, so a new whole dosa gets its own message
 
   // Returns the messages for anything newly earned, and pays it out.
   check(items) {
@@ -73,10 +92,14 @@ const Rewards = {
         const lines = ITEMS.filter((i) => i.section === sec.id);
         if (lines.length && lines.every((i) => Store.status(i.hi) === "known")) {
           s.sections[sec.id] = Date.now();
-          s.earned.dosa += 1;
-          msgs.push(`Dosa earned: you know all of ${sec.en}`);
+          s.earned.mango += 1;
+          msgs.push(`An Alphonso mango! You know all of ${sec.en}`);
         }
       }
+      // Snacks roll up on their own; say so when they make a new whole dosa.
+      const d = Math.floor(this.balanceValue() / 100);
+      if (this.dosasSeen !== null && d > this.dosasSeen) msgs.push(d === 1 ? "Your snacks add up to a whole dosa!" : `Your snacks add up to ${d} dosas!`);
+      this.dosasSeen = d;
       if (msgs.length) Store.save();
     } finally {
       this.checking = false;
@@ -110,6 +133,7 @@ const Rewards = {
     if (!prize) throw new Error("That prize isn’t on offer any more.");
     if (!Sync.user) throw new Error("Sign in first (Settings), so Mihir hears about it.");
     if (!this.canAfford(prize)) throw new Error(`Not quite: ${this.toGo(prize)} to go.`);
+    this.dosasSeen = null; // spending isn't a new dosa
     const { data, error } = await Sync.client.from("redemptions")
       .insert({ prize_id: prize.id, prize_title: prize.title, cost: prize.cost }).select().single();
     if (error) throw new Error("Couldn’t reach the server. Try again when you’re online.");
