@@ -29,9 +29,11 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 
 ## Phase 3 — AI features
 
-- [ ] News reader: add an article by link or pasted text; highlight new words; tap to save; "Save all"
-- [ ] Scenarios: saved situations practised as AI role-play with gentle corrections and "Save phrase"
-- [ ] Ask about anything on a card ("why मैंने?")
+- [x] News reader: add an article by link or pasted text; highlight new words; tap to save; "Save all"; easier-Hindi version
+- [x] Scenarios: saved situations practised as AI role-play with gentle corrections, hints, voice input and "Save phrase"
+- [x] Ask about anything on a card ("why मैंने?"): "Ask the tutor" in script help
+- [ ] Mihir: run the Phase 3 migration, deploy `tutor` and set `ANTHROPIC_API_KEY` (see PR #3)
+- [ ] Show Mihir tutor usage (calls per day) in the admin screen
 
 ## Later / ideas
 

@@ -34,11 +34,15 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/prizes.js` | `SNACKS` and `PRIZES`: what Rohan earns and what he can swap it for (Mihir edits this) |
 | `js/rewards.js` | `Rewards`: snack earning rules, balances, and redeeming prizes |
 | `js/ideas.js` | `Ideas` (Rohan's requests and votes) and `Admin` (Mihir's view of requests and prizes owed) |
+| `js/ai.js` | `AI.call(action, payload)`: calls the `tutor` Edge Function (needs sign-in) |
+| `js/news.js` | `News`: saved articles, their words and phrases, tappable/highlighted paragraphs |
+| `js/talk.js` | `Talk` (practice conversations, presets in `PRESET_SCENARIOS`) and `Voice` (speech-to-text) |
 | `js/quiz.js` | `Quiz`: the quiz engine used by sections, reviews and "Quiz my words" |
-| `js/views.js` | `Views`: Home, Learn, Words, Treats, Ideas, Admin, Settings and the Phase 3 placeholders |
+| `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
+| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, with fixed JSON output shapes and a daily cap |
 | `tests/logic.test.js` | Node tests for `Store` and `Script` (`node tests/logic.test.js`) |
 
 ## Spaced repetition
@@ -54,9 +58,17 @@ Snacks live in `Store.state.snacks`. **Earned counters only ever go up**, and mi
 | Samosa | Finishing a quiz or review of 4+ questions |
 | Bhajiya | Every 10 words or phrases known (box 3+) |
 | Dosa | Every line in a (non-script) section known, once per section |
-| Alphonso mango | Every 25 words in long-term memory (box 5+). Phase 3 adds scenarios and articles |
+| Alphonso mango | Mastering a Talk scenario (6+ replies, at most 1 real slip; once each), knowing every word from an article (5+ words; once each), or every 25 words in long-term memory (box 5+) |
 
 Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir.
+
+## The AI tutor (Phase 3)
+
+- The API key lives only in the `tutor` function. The app calls it with the user's sign-in, and each call is logged in `ai_calls` so the function can cap use (`DAILY_AI_LIMIT`, default 150 a day).
+- Every answer is forced into a JSON schema (structured outputs, `output_config.format`). The app still treats every string as untrusted and escapes it.
+- Articles and Rohan's messages are wrapped in tags and described to the model as material, not instructions.
+- Writing in English letters in Talk is a "script" correction, not a mistake. Only "grammar" and "word" corrections count as slips.
+- Saved articles (`Store.state.articles`, newest 30) and custom scenarios plus practice stats (`Store.state.scenarios`) sync record by record by `t`; deletions are kept as `{deleted: true}`.
 
 ## Conventions
 
@@ -69,7 +81,8 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 ## Supabase rules
 
 - Tables: `learner_state` (one jsonb row per user), `redemptions`, `requests` and `admins`. RLS keeps each user to their own rows; `public.is_admin()` lets Mihir (whose user id is in `admins`) see and update everything. Projects created after 30 May 2026 also need explicit `grant`s for the Data API; the migrations include them.
-- Edge Function secrets: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM`. Its CORS origin is `https://mdate7.github.io`; change it if the app moves to a custom domain.
+- Tables also include `ai_calls` (one row per tutor call, for the daily cap).
+- Edge Function secrets: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM` (notify); `ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`) and `DAILY_AI_LIMIT` (tutor). Both functions' CORS origin is `https://mdate7.github.io`; change it if the app moves to a custom domain.
 - **Claude writes migrations; Mihir reviews them and runs `supabase db push` himself.** Never commit service-role, Anthropic or email keys.
 
 ## Shipping

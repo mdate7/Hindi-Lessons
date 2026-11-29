@@ -209,14 +209,6 @@ const Views = {
     </section>`;
   },
 
-  soon(kind) {
-    const info = {
-      talk: ["बातचीत · Talk", "Practise real conversations, like calling Aji or chatting with Uday, with gentle corrections. Useful lines get saved to your phrases.", "Phase 3"],
-      news: ["समाचार · News", "Save a Hindi news article and read it with help. New words are highlighted, and you can save them to your words in one tap.", "Phase 3"]
-    }[kind];
-    return `<header class="hero hero--short"><h1>${info[0].replace(/^(\S+)/, '<span lang="hi">$1</span>')}</h1></header>
-      <section class="screen center"><div class="panel"><p class="pill pill--learning">Coming in ${info[2]}</p><p>${info[1]}</p></div></section>`;
-  },
 
   // Signed-out screens that need the server point to Settings rather than failing.
   needsSignIn(what) {
@@ -338,6 +330,157 @@ const Views = {
       <h2 class="h-section">Requests</h2>
       ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
+    </section>`;
+  },
+
+  // ---------- Phase 3: News ----------
+  news: { adding: false, busy: false, error: null, simple: false },
+
+  newsPage(id) {
+    if (id) return this.article(id);
+    const N = this.news;
+    const list = News.list();
+    let add = "";
+    if (!AI.available()) add = this.needsSignIn("Reading the news with the tutor");
+    else if (N.adding) {
+      add = `<form id="news-form" class="panel stack">
+        <label>Link to an article<input id="news-url" type="url" inputmode="url" placeholder="https://www.bbc.com/hindi/…" autocomplete="off"></label>
+        <p class="muted small center">or</p>
+        <label>Paste the article text<textarea id="news-text" rows="5" placeholder="Paste Hindi or English text"></textarea></label>
+        ${N.error ? `<p class="error" role="alert">${UI.esc(N.error)}</p>` : ""}
+        <div class="row"><button class="btn" type="submit" ${N.busy ? "disabled" : ""}>${N.busy ? "Reading it… (about 20 seconds)" : "Make it a lesson"}</button>
+        <button type="button" class="btn btn--ghost" data-act="news-cancel" ${N.busy ? "disabled" : ""}>Cancel</button></div>
+        <p class="muted small">Good places to find Hindi news: <a href="https://www.bbc.com/hindi" target="_blank" rel="noopener">BBC Hindi</a>, <a href="https://navbharattimes.indiatimes.com/" target="_blank" rel="noopener">Navbharat Times</a>. English articles work too: the tutor translates them.</p>
+      </form>`;
+    }
+    const rows = list.map((a) => {
+      const p = News.progress(a);
+      return `<a class="article-row" href="#news/${UI.esc(a.id)}">
+        <span class="article-hi" lang="hi">${UI.esc(a.title_hi)}</span>
+        <span class="article-en">${UI.esc(a.title_en)}</span>
+        <span class="muted small">${p.known} of ${p.total} words known${a.done ? " · read" : ""}</span>
+      </a>`;
+    }).join("");
+    return `<header class="hero hero--short"><div class="h-row"><h1><span lang="hi">समाचार</span> · News</h1>
+        ${AI.available() && !N.adding ? `<button type="button" class="btn btn--dark btn--sm" data-act="news-add">+ Add article</button>` : ""}</div></header>
+      <section class="screen">
+        ${add}
+        ${list.length ? `<div class="list">${rows}</div>` : (N.adding || !AI.available() ? "" : `<div class="panel"><p>Save a Hindi news story and read it with help: new words are highlighted, tap any word to check it, and save the useful ones to your words.</p></div>`)}
+      </section>`;
+  },
+
+  article(id) {
+    const a = News.get(id);
+    if (!a) return this.notFound();
+    const N = this.news;
+    const paras = (N.simple && a.simplified.length ? a.simplified : a.paragraphs);
+    const p = News.progress(a);
+    const rows = News.items(a).map((it) => {
+      const st = Store.status(it.hi);
+      const right = st === "known" ? `<span class="pill pill--known">${UI.icon("check")} Known</span>`
+        : st ? `<span class="pill pill--learning">Saved</span>`
+        : `<button type="button" class="btn btn--sm btn--ghost" data-act="news-save" data-hi="${UI.esc(it.hi)}" data-id="${UI.esc(a.id)}" data-no-script>Save</button>`;
+      return `<div class="list-row">${UI.hi(it.hi, "list-hi")}<span class="list-mid">${UI.esc(it.en)}${it.note ? ` <small class="muted">(${UI.esc(it.note)})</small>` : ""}<br><small class="muted">${UI.esc(it.rom)}</small></span>${right}</div>`;
+    }).join("");
+    const unsaved = News.items(a).filter((it) => !Store.rec(it.hi)).length;
+    return `<section class="screen">
+      <div class="topbar"><a href="#news" class="link-back">${UI.icon("back")} News</a><span class="muted small">${p.known} of ${p.total} known</span></div>
+      <h1 class="page-title" lang="hi">${UI.esc(a.title_hi)}</h1>
+      <p class="muted">${UI.esc(a.title_en)}${a.url ? ` · <a href="${UI.esc(a.url)}" target="_blank" rel="noopener">original</a>` : ""}</p>
+      ${a.simplified.length ? `<div class="segs segs--plain segs--two" role="tablist"><button type="button" role="tab" class="seg-radio ${N.simple ? "" : "is-on"}" data-act="news-simple" data-v="0" aria-selected="${!N.simple}">Original</button><button type="button" role="tab" class="seg-radio ${N.simple ? "is-on" : ""}" data-act="news-simple" data-v="1" aria-selected="${N.simple}">Easier Hindi</button></div>` : ""}
+      <article class="panel reading">${paras.map((t) => `<p>${News.renderParagraph(t, a.vocab)}</p>`).join("")}</article>
+      <p class="legend muted small"><span class="hl-new">New word</span> Tap any word to see how it’s written and what it means.</p>
+      <div class="h-row"><h2 class="h-section">Words &amp; phrases</h2>${unsaved ? `<button type="button" class="btn btn--sm" data-act="news-save-all" data-id="${UI.esc(a.id)}">Save all ${unsaved}</button>` : ""}</div>
+      <div class="list">${rows}</div>
+      <div class="row row--stack">
+        <button type="button" class="btn btn--ghost" data-act="news-done" data-id="${UI.esc(a.id)}">${a.done ? "Mark as not read" : "Mark as read"}</button>
+        <button type="button" class="btn btn--ghost btn--quiet" data-act="news-delete" data-id="${UI.esc(a.id)}">Delete article</button>
+      </div>
+    </section>`;
+  },
+
+  // ---------- Phase 3: Talk ----------
+  talk: { creating: false, draft: "" },
+
+  talkPage(id) {
+    if (id) return this.chat(id);
+    const T = this.talk;
+    const rows = Talk.all().map((sc) => {
+      const st = Talk.stats(sc.id);
+      const meta = st.practised ? `Practised ${st.practised} ${st.practised === 1 ? "time" : "times"}${st.best !== null ? ` · best: ${st.best} ${st.best === 1 ? "slip" : "slips"}` : ""}` : "Not tried yet";
+      return `<div class="scenario">
+        <a href="#talk/${UI.esc(sc.id)}" class="scenario-main"><b>${UI.esc(sc.title)}</b><span class="muted small">${UI.esc(sc.setup)}</span><span class="small">${meta}${st.mastered ? ` <span class="pill pill--known">${UI.snack("mango", 14)} Mastered</span>` : ""}</span></a>
+        ${sc.custom ? `<button type="button" class="icon-btn" data-act="talk-delete" data-id="${UI.esc(sc.id)}" aria-label="Delete ${UI.esc(sc.title)}">${UI.icon("close")}</button>` : ""}
+      </div>`;
+    }).join("");
+    const form = T.creating ? `<form id="talk-form" class="panel stack">
+        <label>Call it<input id="talk-title" maxlength="60" placeholder="e.g. Ordering at a sweet shop" required></label>
+        <label>Who are you talking to?<input id="talk-partner" maxlength="40" placeholder="e.g. the shopkeeper" required></label>
+        <label>What’s the situation?<textarea id="talk-setup" rows="3" maxlength="400" placeholder="e.g. Buying mithai for Diwali. You want a mix, about a kilo." required></textarea></label>
+        <div class="row"><button class="btn" type="submit">Save</button><button type="button" class="btn btn--ghost" data-act="talk-cancel">Cancel</button></div>
+      </form>` : `<button type="button" class="btn btn--ghost" data-act="talk-new">+ A situation you want to practise</button>`;
+    return `<header class="hero hero--teal"><h1><span lang="hi">बातचीत</span> · Talk</h1><p class="hero-sub">Practise real conversations. The tutor plays the other person and gently fixes your Hindi.</p></header>
+      <section class="screen">
+        ${AI.available() ? "" : this.needsSignIn("Practising with the tutor")}
+        <div class="scenarios">${rows}</div>
+        ${form}
+        <p class="muted small center">Typing in English letters is fine. You’ll be shown the Hindi script, and it doesn’t count as a mistake.</p>
+      </section>`;
+  },
+
+  chat(id) {
+    const sc = Talk.get(id);
+    if (!sc) return this.notFound();
+    if (!AI.available()) return `<section class="screen"><div class="topbar"><a href="#talk" class="link-back">${UI.icon("back")} Talk</a></div>${this.needsSignIn("Practising with the tutor")}</section>`;
+    const S = Talk.session && Talk.session.id === id ? Talk.session : null;
+    if (!S) {
+      Talk.start(id).then(() => { if (location.hash === "#talk/" + id) App.render(true); });
+      return this.chat(id);
+    }
+    const bubbles = S.messages.map((m, i) => {
+      if (m.from === "them") {
+        return `<div class="bubble bubble--them"><div class="bubble-hi">${News.renderParagraph(m.hi, [])}</div>
+          <details class="bubble-more"><summary>English</summary><span>${UI.esc(m.rom)}<br>${UI.esc(m.en)}</span></details>
+          <button type="button" class="icon-btn icon-btn--sm" data-say="${UI.esc(m.hi)}" aria-label="Hear it again">${UI.icon("speaker")}</button></div>`;
+      }
+      const c = m.correction;
+      let fix = "";
+      if (c) {
+        const title = c.kind === "script" ? "In Hindi script:" : "Nearly! Try:";
+        fix = `<div class="fix fix--${UI.esc(c.kind)}"><b>${title}</b>
+          <div class="fix-hi" lang="hi">${News.renderParagraph(c.hi, [])}</div>
+          <div class="muted small">${UI.esc(c.rom)}${c.en ? " · " + UI.esc(c.en) : ""}</div>
+          ${c.why ? `<p>${UI.esc(c.why)}</p>` : ""}
+          <button type="button" class="btn btn--sm btn--ghost" data-act="talk-save" data-i="${i}">+ Save phrase</button></div>`;
+      }
+      return `<div class="bubble bubble--me" lang="hi">${UI.esc(m.hi)}</div>${fix}`;
+    }).join("");
+    if (S.finished) {
+      const f = S.finished;
+      return `<section class="screen center">
+        <div class="topbar"><a href="#talk" class="link-back">${UI.icon("back")} Talk</a></div>
+        <h2>${UI.esc(sc.title)}</h2>
+        <div class="score">${f.mine}</div><p>${f.mine === 1 ? "reply" : "replies"} in Hindi · ${f.mistakes} ${f.mistakes === 1 ? "slip" : "slips"}</p>
+        ${f.mango ? `<a href="#treats" class="earned">${UI.snack("mango", 40)}<span>An Alphonso mango for mastering this one!</span></a>`
+          : f.mastered ? `<p class="pill pill--known">Mastered again</p>`
+          : `<p class="muted">Master it with ${Talk.MASTER_TURNS} replies and no more than one slip.</p>`}
+        <div class="row row--stack"><button type="button" class="btn" data-act="talk-again" data-id="${UI.esc(id)}">Practise again</button><a class="btn btn--ghost" href="#talk">All conversations</a></div>
+      </section>`;
+    }
+    return `<section class="screen screen--chat">
+      <div class="topbar"><a href="#talk" class="link-back">${UI.icon("back")} Talk</a><button type="button" class="btn btn--sm btn--ghost" data-act="talk-finish" ${S.mine ? "" : "disabled"}>Finish</button></div>
+      <h1 class="page-title">${UI.esc(sc.title)}</h1>
+      <p class="muted small">${UI.esc(sc.setup)}</p>
+      <div class="chat">${bubbles}${S.busy ? `<div class="bubble bubble--them bubble--typing" aria-label="${UI.esc(sc.partner)} is replying"><span></span><span></span><span></span></div>` : ""}</div>
+      ${S.error ? `<p class="error" role="alert">${UI.esc(S.error)} <button type="button" class="btn btn--sm btn--ghost" data-act="talk-retry">Try again</button></p>` : ""}
+      ${S.hint ? `<button type="button" class="hint" data-act="talk-use-hint"><span class="muted small">You could say:</span><span lang="hi" class="hint-hi">${UI.esc(S.hint.hi)}</span><span class="small">${UI.esc(S.hint.rom)} · ${UI.esc(S.hint.en)}</span><span class="muted small">Tap to use it</span></button>` : ""}
+      <form id="chat-form" class="chat-input">
+        <label class="sr" for="chat-text">Your reply</label>
+        <input id="chat-text" autocomplete="off" placeholder="Reply in Hindi (or English letters)" value="${UI.esc(this.talk.draft)}" ${S.busy ? "disabled" : ""}>
+        ${Voice.supported() ? `<button type="button" class="icon-btn icon-btn--box" data-act="talk-voice" aria-label="Say it instead" ${S.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
+        <button type="submit" class="icon-btn icon-btn--send" aria-label="Send" ${S.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <button type="button" class="btn btn--quiet" data-act="talk-hint" ${S.busy ? "disabled" : ""}>Stuck? Get a hint</button>
     </section>`;
   },
 

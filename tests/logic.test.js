@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js"]) {
+for (const f of ["js/data.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -203,6 +203,61 @@ test("rewards: syncing two phones keeps the larger snack counts", () => {
   assert.strictEqual(m.snacks.earned.dosa, 2);
   assert.strictEqual(m.snacks.bhajiyaMilestone, 2);
   assert.ok(m.snacks.sections.colours);
+});
+
+test("news: saving an article's words adds them as 'learning', once", () => {
+  Store.load();
+  Store.state.articles.a1 = { id: "a1", added: 1, t: 1, title_hi: "सर्दी", title_en: "Winter", paragraphs: [], simplified: [],
+    vocab: [{ hi: "कोहरा", rom: "kohra", en: "fog", note: "" }, { hi: "तापमान", rom: "taapmaan", en: "temperature", note: "" }],
+    phrases: [{ hi: "मौसम विभाग", rom: "mausam vibhaag", en: "weather department", note: "" }] };
+  const a = News.get("a1");
+  assert.strictEqual(News.saveAll(a), 3);
+  assert.strictEqual(Store.status("कोहरा"), "learning");
+  assert.strictEqual(Store.rec("मौसम विभाग").kind, "phrase");
+  assert.strictEqual(News.saveAll(a), 0);
+  assert.strictEqual(News.lookup("तापमान").en, "temperature");
+});
+
+test("news: a mango once every word from an article (5+) is known", () => {
+  Store.load();
+  const vocab = ["एक", "दो", "तीन", "चार", "पाँच"].map((hi) => ({ hi, rom: hi, en: hi, note: "" }));
+  Store.state.articles.a2 = { id: "a2", added: 1, t: 1, title_hi: "", title_en: "Numbers", paragraphs: [], simplified: [], vocab, phrases: [] };
+  vocab.slice(0, 4).forEach((v) => Store.markKnown(v));
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("mango"), 0);
+  Store.markKnown(vocab[4]);
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("mango"), 1);
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("mango"), 1);
+});
+
+test("talk: 6 replies with at most one slip masters a scenario and pays one mango", () => {
+  Store.load();
+  Talk.session = { id: "uday", messages: [], mistakes: 1, mine: 6 };
+  Talk.finish();
+  assert.strictEqual(Talk.stats("uday").mastered, true);
+  assert.strictEqual(Talk.stats("uday").best, 1);
+  assert.strictEqual(Rewards.balance("mango"), 1);
+  Talk.session = { id: "uday", messages: [], mistakes: 0, mine: 7 };
+  Talk.finish();
+  assert.strictEqual(Rewards.balance("mango"), 1, "only the first mastery pays");
+  assert.strictEqual(Talk.stats("uday").practised, 2);
+  Talk.session = { id: "aji", messages: [], mistakes: 2, mine: 8 };
+  Talk.finish();
+  assert.strictEqual(Talk.stats("aji").mastered, false);
+});
+
+test("sync: articles and scenarios merge record by record, deletions included", () => {
+  const a = Store.blank(), b = Store.blank();
+  a.articles = { x: { id: "x", t: 5, title_en: "kept" }, y: { id: "y", t: 1, title_en: "old" } };
+  b.articles = { y: { id: "y", t: 9, deleted: true }, z: { id: "z", t: 2, title_en: "new" } };
+  b.scenarios = { s1: { id: "s1", custom: true, title: "Shop", t: 3 } };
+  const m = Store.merge(a, b);
+  assert.strictEqual(m.articles.x.title_en, "kept");
+  assert.strictEqual(m.articles.y.deleted, true);
+  assert.strictEqual(m.articles.z.title_en, "new");
+  assert.strictEqual(m.scenarios.s1.title, "Shop");
 });
 
 console.log(`\n${passed} tests passed`);

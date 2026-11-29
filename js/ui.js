@@ -35,7 +35,8 @@ const UI = {
   },
 
   lookup(hi) {
-    return DICTIONARY.find((i) => i.hi === hi) || ITEMS.find((i) => i.hi === hi) || Store.rec(hi);
+    return DICTIONARY.find((i) => i.hi === hi) || ITEMS.find((i) => i.hi === hi) || Store.rec(hi)
+      || (typeof News !== "undefined" && News.lookup(hi)) || null;
   },
 
   // The script-help sheet: letter-by-letter breakdown, meaning, audio, and
@@ -62,7 +63,14 @@ const UI = {
       </div>
       <h3>Letter by letter</h3>
       <div class="aksharas">${body || '<p class="muted">No Hindi letters found.</p>'}</div>
-      <p class="muted small">These are the letters’ own sounds. Spoken Hindi often drops a short “a”, so go by the line in bold above.</p>`;
+      <p class="muted small">These are the letters’ own sounds. Spoken Hindi often drops a short “a”, so go by the line in bold above.</p>
+      ${typeof AI !== "undefined" && AI.available() ? `<div class="ask" id="ask-box">
+        <h3>Ask the tutor</h3>
+        <label class="sr" for="ask-q">Your question</label>
+        <textarea id="ask-q" rows="2" maxlength="300" placeholder="${item ? "e.g. When would I use this?" : "e.g. What does this mean?"}">${item ? "" : "What does this mean?"}</textarea>
+        <button type="button" class="btn btn--ghost" data-act="ask-send" data-hi="${this.esc(text)}" data-no-script>Ask</button>
+        <div id="ask-answer" aria-live="polite"></div>
+      </div>` : ""}`;
     this.showSheet("How it’s written");
     Speech.say(text);
   },
@@ -111,7 +119,7 @@ const UI = {
         if (item) { Store.markKnown(item); this.toast("Added to My words"); this.openScript(el.dataset.add); App.render(); }
         return;
       }
-      if (el.dataset.hi) { e.preventDefault(); this.openScript(el.dataset.hi); }
+      if (el.dataset.hi && !("noScript" in el.dataset)) { e.preventDefault(); this.openScript(el.dataset.hi); }
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") this.closeSheet(); });
   }

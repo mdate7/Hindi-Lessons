@@ -56,6 +56,18 @@ const Rewards = {
         s.mangoMilestone = m;
         msgs.push(`An Alphonso mango! ${m * 25} words in long-term memory`);
       }
+      // A mango for an article once every word and phrase picked out of it is known.
+      if (typeof News !== "undefined") {
+        for (const a of News.list()) {
+          const key = "article:" + a.id;
+          const p = News.progress(a);
+          if (!s.mangoPaid[key] && p.total >= 5 && p.known === p.total) {
+            s.mangoPaid[key] = Date.now();
+            s.earned.mango += 1;
+            msgs.push(`An Alphonso mango! You know every word from “${a.title_en || "that article"}”`);
+          }
+        }
+      }
       for (const sec of (items || SECTIONS)) {
         if (sec.script || s.sections[sec.id]) continue;
         const lines = ITEMS.filter((i) => i.section === sec.id);

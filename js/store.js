@@ -24,6 +24,9 @@ const Store = {
       // the highest one already paid out so a word slipping back to "learning"
       // never takes a snack away or pays the same one twice.
       snacks: this.blankSnacks(),
+      // Phase 3. Both are keyed by id and merged record by record on sync.
+      articles: {},   // saved news articles, as the tutor returned them
+      scenarios: {},  // Rohan's own Talk scenarios, plus practice stats for every scenario
       t: 0
     };
   },
@@ -36,7 +39,8 @@ const Store = {
       spent: { samosa: 0, bhajiya: 0, dosa: 0, mango: 0 },
       bhajiyaMilestone: 0,
       mangoMilestone: 0,
-      sections: {}
+      sections: {},
+      mangoPaid: {} // "article:<id>" / "scenario:<id>" → when its mango was paid
     };
   },
 
@@ -54,6 +58,8 @@ const Store = {
         this.state = Object.assign(this.blank(), saved);
         this.state.settings = Object.assign(this.blank().settings, saved.settings || {});
         this.state.snacks = this.mergeSnacks(this.blankSnacks(), saved.snacks);
+        this.state.articles = saved.articles || {};
+        this.state.scenarios = saved.scenarios || {};
       }
     } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
     return this.state;
@@ -172,6 +178,18 @@ const Store = {
     out.days = Array.from(new Set([...(local.days || []), ...(remote.days || [])])).sort().slice(-400);
     if ((remote.settings?.t || 0) > (local.settings?.t || 0)) { out.settings = remote.settings; out.name = remote.name || out.name; }
     out.snacks = this.mergeSnacks(this.mergeSnacks(this.blankSnacks(), local.snacks), remote.snacks);
+    out.articles = this.mergeById(local.articles, remote.articles);
+    out.scenarios = this.mergeById(local.scenarios, remote.scenarios);
+    return out;
+  },
+
+  // Records keyed by id, each with a `t` last-changed time; the newer one wins.
+  // Deletions are kept as {deleted: true} so they sync too.
+  mergeById(a, b) {
+    const out = Object.assign({}, a || {});
+    for (const [k, r] of Object.entries(b || {})) {
+      if (!out[k] || (r.t || 0) > (out[k].t || 0)) out[k] = r;
+    }
     return out;
   },
 
@@ -187,6 +205,7 @@ const Store = {
       out.bhajiyaMilestone = Math.max(out.bhajiyaMilestone, side.bhajiyaMilestone || 0);
       out.mangoMilestone = Math.max(out.mangoMilestone, side.mangoMilestone || 0);
       Object.assign(out.sections, side.sections || {});
+      Object.assign(out.mangoPaid, side.mangoPaid || {});
     }
     return out;
   },
