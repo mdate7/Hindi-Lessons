@@ -7,7 +7,7 @@
 
 const WELCOME = {
   from: "Mihir",
-  message: "Happy birthday, bhai! I built you something. It’s an app for learning Hindi at your own pace: no nagging, no streaks to lose, and real prizes from me for real learning. Swipe through for the quick tour.",
+  message: "Happy 30th, bhai! I built you something to help on your hindi learning journey. Swipe through for the quick tour.",
   // A birthday present in his tiffin: one dosa, enough for a pint straight away.
   // Set to 0 to start him from nothing.
   giftDosas: 1
