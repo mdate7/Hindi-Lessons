@@ -6,6 +6,7 @@
 const Sync = {
   client: null,
   user: null,
+  isAdmin: false, // Mihir, once his user id is in the admins table
   status: "off", // off | signed-out | syncing | synced | error
   timer: null,
 
@@ -18,7 +19,7 @@ const Sync = {
       const { data } = await this.client.auth.getSession();
       this.user = data.session ? data.session.user : null;
       this.status = this.user ? "synced" : "signed-out";
-      if (this.user) await this.pull();
+      if (this.user) { await this.pull(); await this.checkAdmin(); }
       Store.onChange((fromSync) => { if (!fromSync) this.schedule(); });
     } catch (e) {
       console.error("Sync init failed", e);
@@ -37,11 +38,19 @@ const Sync = {
     this.user = data.user;
     await this.pull();
     await this.push();
+    await this.checkAdmin();
+  },
+
+  async checkAdmin() {
+    const { data, error } = await this.client.rpc("is_admin");
+    // Before the Phase 2 migration runs, is_admin doesn't exist; treat that as "no".
+    this.isAdmin = !error && data === true;
   },
 
   async signOut() {
     await this.client.auth.signOut();
     this.user = null;
+    this.isAdmin = false;
     this.status = "signed-out";
   },
 

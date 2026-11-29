@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/script-help.js", "js/store.js"]) {
+for (const f of ["js/data.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -129,6 +129,80 @@ test("script: a breakdown exists for every lesson item", () => {
     assert.ok(g.length > 0, "no letters found in " + i.hi);
     for (const x of g) assert.ok(x.parts.length > 0 && x.parts.every((p) => p.what), "unexplained part in " + i.hi);
   }
+});
+
+test("rewards: a samosa for finishing a quiz of 4+ questions, not for tiny ones", () => {
+  Store.load();
+  Rewards.quizFinished(3);
+  assert.strictEqual(Rewards.balance("samosa"), 0);
+  Rewards.quizFinished(8);
+  assert.strictEqual(Rewards.balance("samosa"), 1);
+});
+
+test("rewards: a bhajiya per 10 known words, paid once, never taken back", () => {
+  Store.load();
+  const words = DICTIONARY.slice(0, 12);
+  words.slice(0, 9).forEach((w) => Store.markKnown(w));
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("bhajiya"), 0);
+  Store.markKnown(words[9]);
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("bhajiya"), 1);
+  // A word slipping back to "learning" doesn't cost a bhajiya, and getting
+  // it back doesn't pay twice.
+  Store.answer(words[0], false);
+  Rewards.check();
+  Store.markKnown(words[0]);
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("bhajiya"), 1);
+});
+
+test("rewards: a dosa when every line in a section is known, once", () => {
+  Store.load();
+  const colours = ITEMS.filter((i) => i.section === "colours");
+  colours.slice(0, -1).forEach((w) => Store.markKnown(w));
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("dosa"), 0);
+  Store.markKnown(colours[colours.length - 1]);
+  const msgs = Rewards.check();
+  assert.strictEqual(Rewards.balance("dosa"), 1);
+  assert.ok(msgs.some((m) => m.includes("Colours")));
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("dosa"), 1);
+});
+
+test("rewards: an Alphonso mango for 25 words in long-term memory", () => {
+  Store.load();
+  const now = Date.now();
+  DICTIONARY.slice(0, 25).forEach((w) => { const r = Store.ensure(w, now); r.box = 5; });
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("mango"), 1);
+});
+
+test("rewards: prize affordability and what's left to go", () => {
+  Store.load();
+  const p = PRIZES.find((x) => x.id === "buy-dosa");
+  Store.state.snacks.earned.samosa = 7;
+  assert.strictEqual(Rewards.canAfford(p), false);
+  assert.strictEqual(Rewards.toGo(p), "3 more samosas");
+  Store.state.snacks.earned.samosa = 9;
+  assert.strictEqual(Rewards.toGo(p), "1 more samosa");
+  Store.state.snacks.earned.samosa = 12;
+  Store.state.snacks.spent.samosa = 2;
+  assert.strictEqual(Rewards.canAfford(p), true);
+  assert.strictEqual(Rewards.balance("samosa"), 10);
+});
+
+test("rewards: syncing two phones keeps the larger snack counts", () => {
+  const a = Store.blank(), b = Store.blank();
+  a.snacks.earned.samosa = 5; b.snacks.earned.samosa = 3;
+  b.snacks.earned.dosa = 2; b.snacks.sections = { colours: 1 };
+  a.snacks.bhajiyaMilestone = 2;
+  const m = Store.merge(a, b);
+  assert.strictEqual(m.snacks.earned.samosa, 5);
+  assert.strictEqual(m.snacks.earned.dosa, 2);
+  assert.strictEqual(m.snacks.bhajiyaMilestone, 2);
+  assert.ok(m.snacks.sections.colours);
 });
 
 console.log(`\n${passed} tests passed`);

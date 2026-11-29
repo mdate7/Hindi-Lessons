@@ -51,7 +51,8 @@ const Views = {
       <section class="screen">
         <div class="panel panel--teal">${review}</div>
         <p class="progress-line"><b>${c.words}</b> ${c.words === 1 ? "word" : "words"} · <b>${c.phrases}</b> ${c.phrases === 1 ? "phrase" : "phrases"} known · practised <b>${Store.daysThisMonth()}</b> ${Store.daysThisMonth() === 1 ? "day" : "days"} this month</p>
-        <h2 class="h-section">Sections</h2>
+        ${this.tiffinCard()}
+        <div class="h-row"><h2 class="h-section">Sections</h2><a href="#ideas/section" class="small-link">+ Request one</a></div>
         <div class="tiles">${SECTIONS.filter((s) => !s.script).map(tile).join("")}</div>
         <h2 class="h-section">Script refresher</h2>
         <div class="tiles">${SECTIONS.filter((s) => s.script).map(tile).join("")}</div>
@@ -86,7 +87,7 @@ const Views = {
       return `<section class="screen center">
         <div class="topbar"><a href="#section/${s.id}" class="link-back">${UI.icon("back")} ${UI.esc(s.en)}</a></div>
         <h2>That’s all ${items.length} cards.</h2>
-        <p class="soft">Try the quiz, or come back any time. Words you marked “still learning” will turn up in reviews.</p>
+        <p class="muted">Try the quiz, or come back any time. Words you marked “still learning” will turn up in reviews.</p>
         <div class="row row--stack"><button type="button" class="btn" data-act="quiz-section" data-id="${s.id}">Quiz me</button><button type="button" class="btn btn--ghost" data-act="learn-restart">Go through again</button></div>
       </section>`;
     }
@@ -197,6 +198,10 @@ const Views = {
         <p class="muted small">${voice}</p>
         <label>Theme<select data-act="set-theme"><option value="system" ${S.theme === "system" ? "selected" : ""}>Match my phone</option><option value="light" ${S.theme === "light" ? "selected" : ""}>Light</option><option value="dark" ${S.theme === "dark" ? "selected" : ""}>Dark</option></select></label>
       </div>
+      <div class="panel stack">
+        <a href="#ideas" class="link-row">Ideas for Mihir <span class="muted">request a feature or section</span></a>
+        ${Sync.isAdmin ? `<a href="#admin" class="link-row">Mihir’s admin <span class="muted">prizes owed, requests</span></a>` : ""}
+      </div>
       <div class="panel stack"><h2>Backup &amp; sync</h2>${sync}
         <div class="row"><button type="button" class="btn btn--ghost btn--sm" data-act="export">Download a backup</button><label class="btn btn--ghost btn--sm">Restore a backup<input type="file" accept="application/json" id="import-file" hidden></label></div>
       </div>
@@ -207,11 +212,133 @@ const Views = {
   soon(kind) {
     const info = {
       talk: ["बातचीत · Talk", "Practise real conversations, like calling Aji or chatting with Uday, with gentle corrections. Useful lines get saved to your phrases.", "Phase 3"],
-      news: ["समाचार · News", "Save a Hindi news article and read it with help. New words are highlighted, and you can save them to your words in one tap.", "Phase 3"],
-      treats: ["Tiffin & prizes", "Earn samosas, bhajiyas, dosas and the odd Alphonso mango for real learning, then swap them for real treats from Mihir.", "Phase 2"]
+      news: ["समाचार · News", "Save a Hindi news article and read it with help. New words are highlighted, and you can save them to your words in one tap.", "Phase 3"]
     }[kind];
     return `<header class="hero hero--short"><h1>${info[0].replace(/^(\S+)/, '<span lang="hi">$1</span>')}</h1></header>
       <section class="screen center"><div class="panel"><p class="pill pill--learning">Coming in ${info[2]}</p><p>${info[1]}</p></div></section>`;
+  },
+
+  // Signed-out screens that need the server point to Settings rather than failing.
+  needsSignIn(what) {
+    if (!Sync.enabled()) return `<div class="panel"><p>${what} needs sync, which isn’t set up yet.</p></div>`;
+    return `<div class="panel stack"><p>${what} needs you to be signed in, so Mihir gets it.</p><a class="btn" href="#settings">Sign in</a></div>`;
+  },
+
+  // Loads remote data once per visit, then re-renders if still on that screen.
+  fetchOnce(key, fn) {
+    this.loading = this.loading || {};
+    if (this.loading[key]) return;
+    this.loading[key] = true;
+    const route = location.hash;
+    Promise.resolve(fn()).catch((e) => UI.toast(e.message || "Couldn’t load that"))
+      .finally(() => { if (location.hash === route) App.render(true); });
+  },
+
+  tiffinCard() {
+    if (!Rewards.totalEarned()) {
+      return `<a href="#treats" class="panel tiffin tiffin--empty"><span>${UI.snack("samosa", 28)}</span><span>Finish a quiz to earn your first samosa. Snacks swap for real treats from Mihir.</span></a>`;
+    }
+    const counts = SNACKS.map((sn) => `<div class="tiffin-item">${UI.snack(sn.id, 32)}<b>${Rewards.balance(sn.id)}</b><span>${UI.esc(sn.name.replace("Alphonso ", ""))}</span></div>`).join("");
+    const ready = PRIZES.filter((p) => Rewards.canAfford(p));
+    let next = "";
+    if (ready.length) next = `<p class="tiffin-next"><b>Ready to claim:</b> ${UI.esc(ready[0].title)}</p>`;
+    else {
+      const p = PRIZES.slice().sort((a, b) => Rewards.progress(b) - Rewards.progress(a))[0];
+      if (p) next = `<div class="bar"><i style="width:${Math.round(Rewards.progress(p) * 100)}%"></i></div><p class="tiffin-next">${UI.esc(Rewards.toGo(p))} and <b>${UI.esc(p.title.charAt(0).toLowerCase() + p.title.slice(1))}</b></p>`;
+    }
+    return `<a href="#treats" class="panel tiffin"><div class="h-row"><h2>Your tiffin</h2><span class="small-link">Prize shop</span></div><div class="tiffin-grid">${counts}</div>${next}</a>`;
+  },
+
+  treats() {
+    if (Sync.user && !Rewards.redemptions) this.fetchOnce("redemptions", () => Rewards.loadRedemptions());
+    const earn = SNACKS.map((sn) => `<div class="earn-row">${UI.snack(sn.id, 34)}<span class="earn-mid"><b>${UI.esc(sn.name)}</b><br><small class="muted">${UI.esc(sn.how)}</small></span><b class="earn-n">${Rewards.balance(sn.id)}</b></div>`).join("");
+    const prizes = PRIZES.map((p) => {
+      const ok = Rewards.canAfford(p);
+      const btn = ok
+        ? `<button type="button" class="btn" data-act="redeem-ask" data-id="${UI.esc(p.id)}">Claim</button>`
+        : `<span class="pill pill--learning">${UI.esc(Rewards.toGo(p))}</span>`;
+      return `<div class="prize ${ok ? "prize--ready" : ""}"><div class="prize-mid"><b>${UI.esc(p.title)}</b><br><small class="muted">${UI.esc(Rewards.costText(p.cost))}</small></div>${btn}</div>`;
+    }).join("");
+    let history = "";
+    if (!Sync.user) history = this.needsSignIn("Claiming a prize");
+    else if (Rewards.redemptions && Rewards.redemptions.length) {
+      history = `<h2 class="h-section">Your prizes</h2><div class="list">${Rewards.redemptions.map((r) => `
+        <div class="list-row"><span class="list-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
+        ${r.status === "fulfilled" ? `<span class="pill pill--known">${UI.icon("check")} Done</span>` : `<span class="pill pill--learning">On its way</span>`}</div>`).join("")}</div>`;
+    }
+    return `<header class="hero hero--rani"><h1>Tiffin &amp; prizes</h1><p class="hero-sub">Snacks come from real learning. Swap them for real treats.</p></header>
+      <section class="screen">
+        <div class="panel earn">${earn}</div>
+        <h2 class="h-section">Prize shop</h2>
+        <div class="prizes">${prizes}</div>
+        ${history}
+      </section>`;
+  },
+
+  redeemAsk(id) {
+    const p = PRIZES.find((x) => x.id === id);
+    if (!p) return;
+    UI.openSheet(`<h2 class="sheet-title">${UI.esc(p.title)}?</h2>
+      <p>Swap <b>${UI.esc(Rewards.costText(p.cost))}</b> for this. Mihir gets an email straight away.</p>
+      <div class="row row--stack"><button type="button" class="btn" data-act="redeem" data-id="${UI.esc(p.id)}">Yes, claim it</button><button type="button" class="btn btn--ghost" data-close-sheet>Not now</button></div>`, "Claim a prize");
+  },
+
+  ideas: { kind: "section", draft: "" },
+
+  ideasPage(kind) {
+    if (kind === "section" || kind === "feature") this.ideas.kind = kind;
+    if (Sync.user && !Ideas.mine) this.fetchOnce("ideas", () => Ideas.load());
+    const I = this.ideas;
+    const radio = (k, label) => `<label class="seg-radio ${I.kind === k ? "is-on" : ""}"><input type="radio" name="idea-kind" value="${k}" ${I.kind === k ? "checked" : ""}>${label}</label>`;
+    let list = "";
+    if (Sync.user && Ideas.mine === null) list = `<p class="muted center">Loading…</p>`;
+    else if (Ideas.mine && Ideas.mine.length) {
+      list = `<h2 class="h-section">Your requests</h2><ul class="ideas">${Ideas.mine.map((r) => `
+        <li class="idea">
+          <div class="vote"><button type="button" class="icon-btn" data-act="idea-vote" data-id="${UI.esc(r.id)}" aria-label="I want this more" ${r.votes >= 5 ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><b>${Number(r.votes) || 1}</b></div>
+          <div class="idea-mid"><b>${UI.esc(r.body)}</b><br>
+            <small class="status status--${UI.esc(r.status)}">${UI.esc(r.kind === "section" ? "Section" : "Feature")} · ${UI.esc(STATUS_LABELS[r.status] || r.status)}</small>
+            ${r.reply ? `<p class="reply">Mihir: “${UI.esc(r.reply)}”</p>` : ""}</div>
+        </li>`).join("")}</ul>
+        <p class="muted small center">Tap the arrow to show Mihir how much you want something (up to 5).</p>`;
+    }
+    return `<section class="screen">
+      <div class="topbar"><a href="#home" class="link-back">${UI.icon("back")} Home</a></div>
+      <h1 class="page-title">Ideas for Mihir</h1>
+      <p class="muted">Ask for a new section or a feature. Mihir gets an email and replies here.</p>
+      ${Sync.user ? `<form id="idea-form" class="panel stack">
+        <div class="segs segs--plain" role="radiogroup" aria-label="Type">${radio("section", "New section")}${radio("feature", "Feature")}</div>
+        <label>${I.kind === "section" ? "What should the section be about?" : "What would help?"}
+          <textarea id="idea-body" rows="3" maxlength="500" placeholder="${I.kind === "section" ? "e.g. cricket words, to follow the commentary" : "e.g. a way to practise typing in Hindi"}">${UI.esc(I.draft)}</textarea></label>
+        <button class="btn" type="submit">Send to Mihir</button>
+      </form>` : this.needsSignIn("Sending a request")}
+      ${list}
+    </section>`;
+  },
+
+  admin() {
+    if (!Sync.isAdmin) return `<section class="screen"><div class="topbar"><a href="#settings" class="link-back">${UI.icon("back")} Settings</a></div><div class="panel"><p>This screen is for Mihir.</p></div></section>`;
+    if (!Admin.requests) this.fetchOnce("admin", () => Admin.load());
+    const owed = (Admin.redemptions || []).filter((r) => r.status !== "fulfilled");
+    const owedHtml = owed.length ? owed.map((r) => `<div class="prize"><div class="prize-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">claimed ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div><button type="button" class="btn btn--sm" data-act="admin-fulfil" data-id="${UI.esc(r.id)}">Mark done</button></div>`).join("")
+      : `<p class="muted">Nothing owed right now.</p>`;
+    const opts = (cur) => Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${UI.esc(v)}</option>`).join("");
+    const reqHtml = (Admin.requests || []).map((r) => `
+      <form class="panel stack admin-req" data-id="${UI.esc(r.id)}">
+        <p><b>${UI.esc(r.body)}</b><br><small class="muted">${r.kind === "section" ? "Section" : "Feature"} · wants it ${Number(r.votes) || 1}/5 · ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></p>
+        <label>Status<select name="status">${opts(r.status)}</select></label>
+        <label>Reply to Rohan<input name="reply" maxlength="500" value="${UI.esc(r.reply || "")}"></label>
+        <button class="btn btn--sm btn--ghost" type="submit">Save</button>
+      </form>`).join("") || `<p class="muted">No requests yet.</p>`;
+    return `<section class="screen">
+      <div class="topbar"><a href="#settings" class="link-back">${UI.icon("back")} Settings</a></div>
+      <h1 class="page-title">Mihir’s admin</h1>
+      <h2 class="h-section">Prizes owed</h2>
+      ${Admin.redemptions ? `<div class="prizes">${owedHtml}</div>` : `<p class="muted">Loading…</p>`}
+      <h2 class="h-section">Requests</h2>
+      ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
+      <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
+    </section>`;
   },
 
   notFound() { return `<section class="screen center"><p>That page doesn’t exist.</p><a class="btn" href="#home">Home</a></section>`; }

@@ -14,7 +14,10 @@ const App = {
       case "quiz": return Quiz.render();
       case "words": return Views.wordsPage(r.arg);
       case "settings": return Views.settings();
-      case "talk": case "news": case "treats": return Views.soon(r.name);
+      case "treats": return Views.treats();
+      case "ideas": return Views.ideasPage(r.arg);
+      case "admin": return Views.admin();
+      case "talk": case "news": return Views.soon(r.name);
       default: return Views.notFound();
     }
   },
@@ -26,7 +29,7 @@ const App = {
     const el = document.getElementById("view");
     const y = window.scrollY;
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
-    const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", words: "words", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
+    const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
     window.scrollTo(0, keepScroll ? y : 0);
     if (r.name === "quiz") Quiz.afterRender();
@@ -48,6 +51,22 @@ const App = {
     });
     const importFile = document.getElementById("import-file");
     if (importFile) importFile.addEventListener("change", () => this.importBackup(importFile.files[0]));
+    const ideaForm = document.getElementById("idea-form");
+    if (ideaForm) {
+      ideaForm.addEventListener("submit", (e) => { e.preventDefault(); this.sendIdea(); });
+      ideaForm.querySelectorAll('input[name="idea-kind"]').forEach((r) => r.addEventListener("change", () => {
+        Views.ideas.kind = r.value;
+        this.render(true);
+      }));
+      // Keep what he's typed if the screen re-renders (e.g. switching type).
+      document.getElementById("idea-body").addEventListener("input", (e) => { Views.ideas.draft = e.target.value; });
+    }
+    document.querySelectorAll("form.admin-req").forEach((f) => f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      Admin.saveRequest(f.dataset.id, f.elements.status.value, f.elements.reply.value)
+        .then(() => UI.toast("Saved. Rohan will see it next time he looks."))
+        .catch((err) => UI.toast(err.message));
+    }));
     const syncForm = document.getElementById("sync-form");
     if (syncForm) syncForm.addEventListener("submit", (e) => { e.preventDefault(); this.syncSubmit(); });
     document.querySelectorAll("select[data-act], input[type=checkbox][data-act]").forEach((el) => {
@@ -81,6 +100,15 @@ const App = {
       case "set-rate": Store.setSetting("rate", Number(el.value)); Speech.say("नमस्ते"); break;
       case "set-theme": Store.setSetting("theme", el.value); this.applyTheme(); break;
       case "export": this.exportBackup(); break;
+      case "redeem-ask": Views.redeemAsk(el.dataset.id); break;
+      case "redeem":
+        el.disabled = true;
+        Rewards.redeem(el.dataset.id)
+          .then((r) => { UI.closeSheet(); UI.toast(`Claimed! Mihir’s been told about “${r.prize_title}”.`); this.render(true); })
+          .catch((e) => { el.disabled = false; UI.toast(e.message); });
+        break;
+      case "idea-vote": Ideas.vote(el.dataset.id).then(() => this.render(true)).catch((e) => UI.toast(e.message)); break;
+      case "admin-fulfil": Admin.fulfil(el.dataset.id).then(() => { UI.toast("Marked as done"); this.render(true); }).catch((e) => UI.toast(e.message)); break;
       case "sync-out": Sync.signOut().then(() => this.render()); break;
     }
   },
@@ -114,6 +142,20 @@ const App = {
     }).catch(() => UI.toast("That file isn’t a Hindi Lessons backup"));
   },
 
+  async sendIdea() {
+    const btn = document.querySelector('#idea-form button[type="submit"]');
+    btn.disabled = true;
+    try {
+      await Ideas.add(Views.ideas.kind, document.getElementById("idea-body").value);
+      Views.ideas.draft = "";
+      UI.toast("Sent. Mihir’s been emailed.");
+      this.render(true);
+    } catch (e) {
+      UI.toast(e.message);
+      btn.disabled = false;
+    }
+  },
+
   async syncSubmit() {
     const email = document.getElementById("sync-email").value.trim();
     const codeWrap = document.getElementById("sync-code-wrap");
@@ -143,7 +185,11 @@ const App = {
     this.applyTheme();
     Speech.init();
     UI.bindGlobal();
-    document.getElementById("view").addEventListener("click", (e) => {
+    // Pay out any snacks a change has earned (not for changes that just
+    // arrived from sync: those were paid out on the phone that made them).
+    Store.onChange((fromSync) => { if (!fromSync) Rewards.announce(Rewards.check()); });
+    // Document-wide so buttons inside the bottom sheet (e.g. "Yes, claim it") work too.
+    document.addEventListener("click", (e) => {
       const el = e.target.closest("button[data-act]");
       if (el && !el.disabled) this.act(el.dataset.act, el);
     });
@@ -153,6 +199,8 @@ const App = {
     this.render();
     await Sync.init();
     if (Sync.user) this.render(true);
+    // Snacks for anything learned before Phase 2 arrived.
+    Rewards.announce(Rewards.check());
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW", e));
   }
 };

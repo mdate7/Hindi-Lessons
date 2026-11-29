@@ -107,7 +107,7 @@ const Quiz = {
     const q = this.q;
     q.picked = null;
     if (q.n < q.qs.length - 1) q.n++;
-    else { q.done = true; Store.save(); }
+    else { q.done = true; q.earned = Rewards.quizFinished(q.qs.length); }
     App.render();
   },
 
@@ -119,6 +119,7 @@ const Quiz = {
       <p class="muted">${UI.esc(q.title)}</p>
       <div class="score">${q.score}/${t}</div>
       <h2>${msg}</h2>
+      ${q.earned && q.earned.length ? `<a href="#treats" class="earned">${UI.snack("samosa", 40)}<span>+1 samosa for your tiffin</span></a>` : ""}
       ${q.missed.length ? `<div class="list">${q.missed.map((m) => `<div class="list-row">${UI.hi(m.hi, "list-hi")}<span>${UI.esc(m.en)}<br><small class="muted">${UI.esc(m.rom)}</small></span></div>`).join("")}</div>
         <p class="muted small">Missed words are due again today, so they’ll be in your next review.</p>` : ""}
       <div class="row row--stack">

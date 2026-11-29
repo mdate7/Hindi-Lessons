@@ -20,7 +20,23 @@ const Store = {
       settings: { roman: false, rate: 0.85, theme: "system", t: 0 },
       words: {},
       days: [],
+      // Snacks (Phase 2). Earned counters only ever go up; milestones record
+      // the highest one already paid out so a word slipping back to "learning"
+      // never takes a snack away or pays the same one twice.
+      snacks: this.blankSnacks(),
       t: 0
+    };
+  },
+
+  blankSnacks() {
+    return {
+      earned: { samosa: 0, bhajiya: 0, dosa: 0, mango: 0 },
+      // Spent comes from the redemptions table (the source of truth); this is
+      // the last copy fetched, so the balance shows offline too.
+      spent: { samosa: 0, bhajiya: 0, dosa: 0, mango: 0 },
+      bhajiyaMilestone: 0,
+      mangoMilestone: 0,
+      sections: {}
     };
   },
 
@@ -37,6 +53,7 @@ const Store = {
       if (saved && saved.v === 1) {
         this.state = Object.assign(this.blank(), saved);
         this.state.settings = Object.assign(this.blank().settings, saved.settings || {});
+        this.state.snacks = this.mergeSnacks(this.blankSnacks(), saved.snacks);
       }
     } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
     return this.state;
@@ -154,6 +171,23 @@ const Store = {
     }
     out.days = Array.from(new Set([...(local.days || []), ...(remote.days || [])])).sort().slice(-400);
     if ((remote.settings?.t || 0) > (local.settings?.t || 0)) { out.settings = remote.settings; out.name = remote.name || out.name; }
+    out.snacks = this.mergeSnacks(this.mergeSnacks(this.blankSnacks(), local.snacks), remote.snacks);
+    return out;
+  },
+
+  // Every snack counter only grows, so the larger of the two copies is right.
+  mergeSnacks(a, b) {
+    const out = this.blankSnacks();
+    for (const side of [a, b]) {
+      if (!side) continue;
+      for (const k of Object.keys(out.earned)) {
+        out.earned[k] = Math.max(out.earned[k], side.earned?.[k] || 0);
+        out.spent[k] = Math.max(out.spent[k], side.spent?.[k] || 0);
+      }
+      out.bhajiyaMilestone = Math.max(out.bhajiyaMilestone, side.bhajiyaMilestone || 0);
+      out.mangoMilestone = Math.max(out.mangoMilestone, side.mangoMilestone || 0);
+      Object.assign(out.sections, side.sections || {});
+    }
     return out;
   },
 

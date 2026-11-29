@@ -31,15 +31,32 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/store.js` | `Store`: local-first state and spaced repetition (Leitner boxes) |
 | `js/sync.js` | `Sync`: optional Supabase email sign-in and state sync |
 | `js/ui.js` | `UI`: escaping, the script-help sheet, toasts, small render helpers |
+| `js/prizes.js` | `SNACKS` and `PRIZES`: what Rohan earns and what he can swap it for (Mihir edits this) |
+| `js/rewards.js` | `Rewards`: snack earning rules, balances, and redeeming prizes |
+| `js/ideas.js` | `Ideas` (Rohan's requests and votes) and `Admin` (Mihir's view of requests and prizes owed) |
 | `js/quiz.js` | `Quiz`: the quiz engine used by sections, reviews and "Quiz my words" |
-| `js/views.js` | `Views`: Home, Learn, Words, Settings and the Phase 2/3 placeholders |
+| `js/views.js` | `Views`: Home, Learn, Words, Treats, Ideas, Admin, Settings and the Phase 3 placeholders |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
+| `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
 | `tests/logic.test.js` | Node tests for `Store` and `Script` (`node tests/logic.test.js`) |
 
 ## Spaced repetition
 
 Each word Rohan meets gets a record in `Store.state.words`, keyed by its Hindi text: `{hi, rom, en, kind, box, due, right, wrong, added, t}`. Boxes run from 1 to 6, with intervals of 0, 1, 3, 7, 16 and 35 days. A correct answer moves the word up a box; a wrong one sends it back to box 1, due again today. A word in box 3 or higher counts as **known**. "I know this" puts a word straight into box 3. `t` is the record's last-change time, used to merge records when syncing.
+
+## Snacks
+
+Snacks live in `Store.state.snacks`. **Earned counters only ever go up**, and milestones record what has already been paid, so a word slipping back to "learning" never takes a snack away or pays it twice.
+
+| Snack | Earned for |
+|---|---|
+| Samosa | Finishing a quiz or review of 4+ questions |
+| Bhajiya | Every 10 words or phrases known (box 3+) |
+| Dosa | Every line in a (non-script) section known, once per section |
+| Alphonso mango | Every 25 words in long-term memory (box 5+). Phase 3 adds scenarios and articles |
+
+Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir.
 
 ## Conventions
 
@@ -51,7 +68,8 @@ Each word Rohan meets gets a record in `Store.state.words`, keyed by its Hindi t
 
 ## Supabase rules
 
-- One table so far: `learner_state` (one jsonb row per user), with RLS restricting each user to their own row. Projects created after 30 May 2026 also need explicit `grant`s for the Data API; the migration includes them.
+- Tables: `learner_state` (one jsonb row per user), `redemptions`, `requests` and `admins`. RLS keeps each user to their own rows; `public.is_admin()` lets Mihir (whose user id is in `admins`) see and update everything. Projects created after 30 May 2026 also need explicit `grant`s for the Data API; the migrations include them.
+- Edge Function secrets: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM`. Its CORS origin is `https://mdate7.github.io`; change it if the app moves to a custom domain.
 - **Claude writes migrations; Mihir reviews them and runs `supabase db push` himself.** Never commit service-role, Anthropic or email keys.
 
 ## Shipping
