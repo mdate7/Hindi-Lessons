@@ -9,6 +9,7 @@ const App = {
   view(r) {
     switch (r.name) {
       case "home": return Views.home();
+      case "welcome": case "birthday": return Welcome.render();
       case "section": return Views.sectionPage(r.arg);
       case "learn": return Views.learnCard(r.arg);
       case "quiz": return Quiz.render();
@@ -29,7 +30,12 @@ const App = {
     const r = this.route();
     const el = document.getElementById("view");
     const y = window.scrollY;
+    // The birthday welcome shows once, the first time the app is opened.
+    if (r.name === "home" && !Store.state.welcomed) { location.replace("#welcome"); return; }
+    const welcome = r.name === "welcome" || r.name === "birthday";
+    document.body.classList.toggle("is-welcome", welcome);
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
+    if (welcome) Welcome.wire();
     const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
     window.scrollTo(0, keepScroll ? y : 0);
@@ -135,6 +141,9 @@ const App = {
       case "set-rate": Store.setSetting("rate", Number(el.value)); Speech.say("नमस्ते"); break;
       case "set-theme": Store.setSetting("theme", el.value); this.applyTheme(); break;
       case "export": this.exportBackup(); break;
+      case "welcome-next": Welcome.next(); break;
+      case "welcome-skip": Welcome.finish(); break;
+      case "welcome-install": Welcome.install().then(() => this.render(true)); break;
       case "news-add": Views.news.adding = true; Views.news.error = null; this.render(true); break;
       case "news-cancel": Views.news.adding = false; this.render(true); break;
       case "news-simple": Views.news.simple = el.dataset.v === "1"; this.render(true); break;
@@ -317,6 +326,12 @@ const App = {
     if (Sync.user) this.render(true);
     // Snacks for anything learned before Phase 2 arrived.
     Rewards.announce(Rewards.check());
+    // Chrome offers "install" through this event; keep it for the welcome's button.
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      Welcome.installEvent = e;
+      if (document.body.classList.contains("is-welcome")) this.render(true);
+    });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW", e));
   }
 };

@@ -41,6 +41,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/words.js` | `Lookup` (ask the tutor for any word; logged as a `word` request) and `Wotd` (word of the day) |
 | `js/quiz.js` | `Quiz`: the quiz engine used by sections, reviews and "Quiz my words" |
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
+| `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
@@ -63,6 +64,8 @@ Snacks live in `Store.state.snacks`. **Earned counters only ever go up**, and mi
 | Bhajiya | Every 10 words or phrases known (box 3+) |
 | Alphonso mango | Knowing every line in a (non-script) section; mastering a Talk scenario (6+ replies, at most 1 real slip); knowing every word from an article (5+ words); every 25 words in long-term memory (box 5+). Each once |
 | Dosa | Only by rolling up 4 mangoes |
+
+The one exception to "earned by learning" is Mihir's birthday present: `WELCOME.giftDosas` (default 1), paid once when the welcome is finished and recorded as `mangoPaid["gift:birthday"]` so sync can't pay it twice.
 
 Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir. `snacks.v = 2` marks the one-currency version; older copies (where sections paid a dosa) are upgraded on load and before every sync merge.
 

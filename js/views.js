@@ -259,6 +259,7 @@ const Views = {
       </div>
       <div class="panel stack">
         <a href="#ideas" class="link-row">Ideas for Mihir <span class="muted">request a feature or section</span></a>
+        <a href="#welcome" class="link-row">The birthday welcome <span class="muted">see the quick tour again</span></a>
         ${Sync.isAdmin ? `<a href="#admin" class="link-row">Mihir’s admin <span class="muted">prizes owed, requests</span></a>` : ""}
       </div>
       <div class="panel stack"><h2>Backup &amp; sync</h2>${sync}

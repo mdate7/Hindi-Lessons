@@ -44,6 +44,12 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [ ] Mihir: run the word-requests migration and redeploy `tutor` (see PR #5)
 - [ ] Add the best looked-up words to the word bank every so often
 
+## Birthday launch (30 Nov)
+
+- [x] Birthday welcome tour: message from Mihir, how it works, install and sign-in steps, a dosa as a present
+- [ ] Mihir: merge #5 then #6, run the word-requests migration, redeploy `tutor`, check the live site, then send Rohan the link
+- [ ] After Rohan has signed in: turn off new sign-ups in Supabase
+
 ## Later / ideas
 
 - [ ] Play Store version: wrap the PWA as a Trusted Web Activity (Bubblewrap or PWABuilder) on the internal testing track
