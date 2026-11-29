@@ -206,7 +206,7 @@ const Views = {
 
   soon(kind) {
     const info = {
-      talk: ["बातचीत · Talk", "Practise real conversations, like calling Aji or chatting with Uday Kaka, with gentle corrections. Useful lines get saved to your phrases.", "Phase 3"],
+      talk: ["बातचीत · Talk", "Practise real conversations, like calling Aji or chatting with Uday, with gentle corrections. Useful lines get saved to your phrases.", "Phase 3"],
       news: ["समाचार · News", "Save a Hindi news article and read it with help. New words are highlighted, and you can save them to your words in one tap.", "Phase 3"],
       treats: ["Tiffin & prizes", "Earn samosas, bhajiyas, dosas and the odd Alphonso mango for real learning, then swap them for real treats from Mihir.", "Phase 2"]
     }[kind];

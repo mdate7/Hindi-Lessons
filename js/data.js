@@ -81,25 +81,25 @@ const SECTIONS = [
     ]
   },
   {
-    // A family conversation with Uday Kaka, who backs the BJP. Rohan is quietly
+    // A family conversation with Uncle Uday, who backs the BJP. Rohan is quietly
     // Team Cockroach (the Cockroach Janta Party, the 2026 online parody of the
     // BJP). He's an uncle, so Rohan uses आप and keeps it polite; the digs stay
-    // subtle. Lines are in the order the chat might go, and Kaka's likely lines
+    // subtle. Lines are in the order the chat might go, and Uday's likely lines
     // are included so Rohan can understand them as well as reply.
-    id: "uday", hi: "उदय काका से बात", en: "Chatting with Uday Kaka", kind: "phrase",
+    id: "uday", hi: "उदय से बात", en: "Chatting with Uday", kind: "phrase",
     items: [
-      ["नमस्ते काका, आप कैसे हैं?", "namaste Kaka, aap kaise hain?", "Hello Kaka, how are you?"],
-      ["आजकल क्या चल रहा है?", "aajkal kya chal raha hai?", "What’s going on with you these days?", "Kaka might say"],
+      ["नमस्ते उदय, आप कैसे हैं?", "namaste Uday, aap kaise hain?", "Hello Uday, how are you?"],
+      ["आजकल क्या चल रहा है?", "aajkal kya chal raha hai?", "What’s going on with you these days?", "Uday might say"],
       ["कुछ ख़ास नहीं, बस हिंदी सीख रहा हूँ", "kuch khaas nahin, bas Hindi seekh raha hoon", "Nothing much, just learning Hindi", "said by a man"],
-      ["ख़बरें देखीं?", "khabrein dekhin?", "Have you seen the news?", "Kaka might say"],
+      ["ख़बरें देखीं?", "khabrein dekhin?", "Have you seen the news?", "Uday might say"],
       ["हाँ, मैंने इंस्टाग्राम पर देखा", "haan, maine Instagram par dekha", "Yes, I saw it on Instagram"],
       ["आजकल कॉकरोच बहुत मशहूर हैं", "aajkal cockroach bahut mashhoor hain", "Cockroaches are very popular these days"],
-      ["तुम भी उनमें से हो क्या?", "tum bhi unmein se ho kya?", "Are you one of them too?", "Kaka might say"],
+      ["तुम भी उनमें से हो क्या?", "tum bhi unmein se ho kya?", "Are you one of them too?", "Uday might say"],
       ["मैं तो बस सवाल पूछ रहा हूँ", "main to bas sawaal poochh raha hoon", "I’m only asking questions", "said by a man"],
       ["आप सही कह रहे हैं, लेकिन…", "aap sahi keh rahe hain, lekin…", "You’re right, but…", "to a man"],
       ["यह बात तो सोचने वाली है", "yeh baat to sochne waali hai", "That’s something to think about"],
       ["चलिए, चाय पीते हैं", "chaliye, chai peete hain", "Come on, let’s have some chai"],
-      ["काका, कॉकरोच कभी हार नहीं मानता", "Kaka, cockroach kabhi haar nahin maanta", "Kaka, a cockroach never gives up", "with a smile, on the way out"]
+      ["उदय, कॉकरोच कभी हार नहीं मानता", "Uday, cockroach kabhi haar nahin maanta", "Uday, a cockroach never gives up", "with a smile, on the way out"]
     ]
   },
   {
