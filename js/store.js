@@ -27,6 +27,8 @@ const Store = {
       // Phase 3. Both are keyed by id and merged record by record on sync.
       articles: {},   // saved news articles, as the tutor returned them
       scenarios: {},  // Rohan's own Talk scenarios, plus practice stats for every scenario
+      wotd: null,     // today's word of the day {date, hi, example, revealed, t}
+      wotdHistory: [], // [{date, hi}], so words of the day don't repeat
       t: 0
     };
   },
@@ -61,6 +63,7 @@ const Store = {
         this.state.snacks = this.mergeSnacks(this.blankSnacks(), saved.snacks);
         this.state.articles = saved.articles || {};
         this.state.scenarios = saved.scenarios || {};
+        this.state.wotdHistory = saved.wotdHistory || [];
       }
     } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
     return this.state;
@@ -181,6 +184,10 @@ const Store = {
     out.snacks = this.mergeSnacks(this.mergeSnacks(this.blankSnacks(), local.snacks), remote.snacks);
     out.articles = this.mergeById(local.articles, remote.articles);
     out.scenarios = this.mergeById(local.scenarios, remote.scenarios);
+    if (typeof Wotd !== "undefined") {
+      out.wotd = Wotd.merge(local.wotd, remote.wotd);
+      out.wotdHistory = Wotd.mergeHistory(local.wotdHistory, remote.wotdHistory);
+    }
     return out;
   },
 

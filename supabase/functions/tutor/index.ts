@@ -1,9 +1,10 @@
-// The AI tutor behind News and Talk. One function, four actions:
+// The AI tutor behind News, Talk and Words. One function, five actions:
 //   article – turn a news link or pasted text into a Hindi reading lesson
 //   chat    – the other person's next line in a practice conversation, plus a
 //             gentle correction of Rohan's last message
 //   hint    – a reply Rohan could say next
 //   ask     – answer a question about a word or phrase
+//   word    – look up a word Rohan wants (English or Hindi), with an example
 //
 // Secrets: ANTHROPIC_API_KEY (required), ANTHROPIC_MODEL (optional),
 // DAILY_AI_LIMIT (optional, default 150 calls per user per day).
@@ -79,6 +80,17 @@ const SCHEMAS: Record<string, unknown> = {
   },
   hint: { type: "object", properties: { suggestion: item() }, required: ["suggestion"], additionalProperties: false },
   ask: { type: "object", properties: { answer: str }, required: ["answer"], additionalProperties: false },
+  word: {
+    type: "object",
+    properties: {
+      entries: {
+        type: "array",
+        items: item({ note: str, example_hi: str, example_rom: str, example_en: str }),
+      },
+    },
+    required: ["entries"],
+    additionalProperties: false,
+  },
 };
 
 async function claude(kind: string, system: string, user: string, maxTokens: number) {
@@ -146,7 +158,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
-    if (!["article", "chat", "hint", "ask"].includes(action)) return json({ error: "Unknown action" }, 400);
+    if (!["article", "chat", "hint", "ask", "word"].includes(action)) return json({ error: "Unknown action" }, 400);
 
     // Daily cap, counted per user over the last 24 hours.
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -207,6 +219,22 @@ Then check Rohan's LAST message only:
 - kind "script": he wrote it in English letters or English. Give the Devanagari version (better_hi, better_rom) and what it means (better_en). Explanation: one friendly line. This is not a mistake.
 - kind "grammar" or "word": a real mistake. Give the corrected sentence (better_hi, better_rom, better_en) and one short, kind sentence in English on why.
 Small typos that don't change meaning count as "none".`, 1500);
+      return json(out);
+    }
+
+    if (action === "word") {
+      const query = String(body.query || "").trim().slice(0, 80);
+      if (!query) return json({ error: "Type a word to look up." }, 400);
+      const out = await claude("word", TUTOR, `Rohan wants to know this word:
+
+<question>
+${query}
+</question>
+
+It may be English, Hindi in Devanagari, or Hindi typed in English letters.
+Give the Hindi word or words he's after: 1 entry normally, up to 3 if there are genuinely different everyday words or meanings. Put the most common everyday choice first.
+For each: "hi" in Devanagari (dictionary form; for verbs the -ना form), "rom", "en" (short English meaning), "note" (gender for nouns, formal/informal, or anything handy; empty string if nothing), and one short, everyday example sentence (example_hi, example_rom, example_en).
+If it isn't a real word or you can't tell what he means, return an empty entries list.`, 1200);
       return json(out);
     }
 

@@ -40,10 +40,16 @@ const App = {
   // Inputs that need more than a click: search, forms and selects.
   wire() {
     const search = document.getElementById("word-search");
-    if (search) search.addEventListener("input", () => {
-      Views.words.query = search.value;
-      document.getElementById("word-list").innerHTML = Views.wordsList();
-    });
+    if (search) {
+      search.addEventListener("input", () => {
+        Views.words.query = search.value;
+        document.getElementById("word-list").innerHTML = Views.wordsList();
+      });
+      // Enter on the phone keyboard asks the tutor, as long as sync is on.
+      search.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && search.value.trim() && AI.available()) { e.preventDefault(); this.act("lookup", search); }
+      });
+    }
     const nameForm = document.getElementById("name-form");
     if (nameForm) nameForm.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -113,6 +119,18 @@ const App = {
       case "learn-prev": Views.learn.idx = Math.max(0, Views.learn.idx - 1); Views.learn.revealed = false; this.render(); break;
       case "learn-restart": Views.learn.idx = 0; Views.learn.revealed = false; this.render(); break;
       case "words-filter": Views.words.filter = el.dataset.f; this.render(true); break;
+      case "words-topic": Views.words.topic = el.value; this.render(true); break;
+      case "lookup": {
+        const q = Views.words.query;
+        Lookup.run(q).then(() => { if (this.route().name === "words") this.render(true); });
+        this.render(true);
+        break;
+      }
+      case "lookup-save": Lookup.save(el.dataset.hi); UI.toast("Saved to My words. It’ll come up in reviews."); this.render(true); break;
+      case "lookup-close": Lookup.entries = null; Lookup.error = null; this.render(true); break;
+      case "wotd-reveal": Views.wotdOpen = true; Store.state.wotd.revealed = true; Store.save(); this.render(true); break;
+      case "wotd-save": { const w = Store.state.wotd; Store.markLearning(Object.assign({ kind: "word", src: "wotd" }, Wotd.item(w))); UI.toast("Saved to My words"); this.render(true); break; }
+      case "admin-word-added": Admin.markWordAdded(el.dataset.id).then(() => this.render(true)).catch((e) => UI.toast(e.message)); break;
       case "set-roman": Store.setSetting("roman", el.checked); break;
       case "set-rate": Store.setSetting("rate", Number(el.value)); Speech.say("नमस्ते"); break;
       case "set-theme": Store.setSetting("theme", el.value); this.applyTheme(); break;
