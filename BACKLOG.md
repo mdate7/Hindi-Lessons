@@ -50,6 +50,13 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [ ] Mihir: merge #5 then #6, run the word-requests migration, redeploy `tutor`, check the live site, then send Rohan the link
 - [ ] After Rohan has signed in: turn off new sign-ups in Supabase
 
+## Listen
+
+- [x] Tutor-written listening episodes on a topic Rohan picks, read aloud with transcript, slow mode and word saving
+- [x] One-time question: does Rohan listen to Hindi podcasts, and which?
+- [ ] Mihir: run the listen migration, redeploy `tutor` and `notify` (see PR #8)
+- [ ] Depending on his answer: real podcast clips (transcribed with a speech-to-text service) alongside episodes
+
 ## Later / ideas
 
 - [ ] Play Store version: wrap the PWA as a Trusted Web Activity (Bubblewrap or PWABuilder) on the internal testing track

@@ -39,13 +39,14 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/news.js` | `News`: saved articles, their words and phrases, tappable/highlighted paragraphs |
 | `js/talk.js` | `Talk` (practice conversations, presets in `PRESET_SCENARIOS`) and `Voice` (speech-to-text) |
 | `js/words.js` | `Lookup` (ask the tutor for any word; logged as a `word` request) and `Wotd` (word of the day) |
+| `js/listen.js` | `Listen` (tutor-written listening episodes read aloud, with transcript), `LISTEN_TOPICS`, and `QUESTIONS` (Mihir's one-time questions to Rohan) |
 | `js/quiz.js` | `Quiz`: the quiz engine used by sections, reviews and "Quiz my words" |
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
-| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, `word`, with fixed JSON output shapes and a daily cap |
+| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, `word`, `episode`, with fixed JSON output shapes and a daily cap |
 | `tests/logic.test.js` | Node tests for `Store` and `Script` (`node tests/logic.test.js`) |
 
 ## Spaced repetition
@@ -74,6 +75,12 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - **Adding words:** lesson words go in a section in `js/data.js`; everyday words go in a topic in `js/wordbank.js`. Same line format: `[Hindi, romanisation, English, optional note]`. Tests check for duplicates and missing fields.
 - **Look-ups:** typing a word in the Words search and pressing Enter (or "Ask the tutor for …") calls the tutor's `word` action. The look-up is logged as a `requests` row with `kind = 'word'` (no email); Mihir sees these in his admin screen, and they're kept out of Rohan's Ideas list.
 - **Word of the day:** `Wotd.today()` picks from words Rohan hasn't met yet, stable for the day (hashed from the date), with no repeats for 30 days. An example sentence is fetched from the tutor once a day and kept in `Store.state.wotd`. It's never a notification, just a card on Home.
+
+## Listen
+
+- The News tab has **Read** (articles, `#news`) and **Listen** (`#listen`). An episode is a 10–24 line two-person chat the tutor writes on a topic Rohan picks, weaving in words he's learning. The phone's Hindi voice reads it line by line (`Speech.speak` with a different pitch per speaker), highlighting the current line. Tapping a speaker's name plays from that line; there are Slow and English toggles.
+- Episodes live in `Store.state.episodes` (newest 30, merged by id like articles). Knowing every word from an episode (5+) pays a mango, once.
+- `QUESTIONS` in `js/listen.js` are one-time questions from Mihir, shown on the Listen screen to a signed-in Rohan until answered. Answers are saved in `Store.state.answers` (so they're asked once across phones), sent as a `requests` row of `kind = 'survey'` (emailed via `notify`), and listed under "Rohan's answers" in the admin screen. Add a new key to ask something else.
 
 ## The AI tutor (Phase 3)
 

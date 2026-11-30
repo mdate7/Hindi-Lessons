@@ -1,10 +1,11 @@
-// The AI tutor behind News, Talk and Words. One function, five actions:
+// The AI tutor behind News, Talk, Words and Listen. One function, six actions:
 //   article – turn a news link or pasted text into a Hindi reading lesson
 //   chat    – the other person's next line in a practice conversation, plus a
 //             gentle correction of Rohan's last message
 //   hint    – a reply Rohan could say next
 //   ask     – answer a question about a word or phrase
 //   word    – look up a word Rohan wants (English or Hindi), with an example
+//   episode – write a short listening episode (a dialogue) on a topic
 //
 // Secrets: ANTHROPIC_API_KEY (required), ANTHROPIC_MODEL (optional),
 // DAILY_AI_LIMIT (optional, default 150 calls per user per day).
@@ -80,6 +81,21 @@ const SCHEMAS: Record<string, unknown> = {
   },
   hint: { type: "object", properties: { suggestion: item() }, required: ["suggestion"], additionalProperties: false },
   ask: { type: "object", properties: { answer: str }, required: ["answer"], additionalProperties: false },
+  episode: {
+    type: "object",
+    properties: {
+      title_hi: str,
+      title_en: str,
+      speakers: {
+        type: "array",
+        items: { type: "object", properties: { name: str, gender: { type: "string", enum: ["male", "female"] } }, required: ["name", "gender"], additionalProperties: false },
+      },
+      lines: { type: "array", items: item({ speaker: str }) },
+      vocab: { type: "array", items: item({ note: str }) },
+    },
+    required: ["title_hi", "title_en", "speakers", "lines", "vocab"],
+    additionalProperties: false,
+  },
   word: {
     type: "object",
     properties: {
@@ -158,7 +174,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
-    if (!["article", "chat", "hint", "ask", "word"].includes(action)) return json({ error: "Unknown action" }, 400);
+    if (!["article", "chat", "hint", "ask", "word", "episode"].includes(action)) return json({ error: "Unknown action" }, 400);
 
     // Daily cap, counted per user over the last 24 hours.
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -219,6 +235,27 @@ Then check Rohan's LAST message only:
 - kind "script": he wrote it in English letters or English. Give the Devanagari version (better_hi, better_rom) and what it means (better_en). Explanation: one friendly line. This is not a mistake.
 - kind "grammar" or "word": a real mistake. Give the corrected sentence (better_hi, better_rom, better_en) and one short, kind sentence in English on why.
 Small typos that don't change meaning count as "none".`, 1500);
+      return json(out);
+    }
+
+    if (action === "episode") {
+      const topic = String(body.topic || "").trim().slice(0, 200);
+      if (!topic) return json({ error: "Pick a topic first." }, 400);
+      const long = body.length === "long";
+      const known = (Array.isArray(body.known) ? body.known : []).slice(0, 60).map((w: unknown) => String(w).slice(0, 40)).join(", ");
+      const out = await claude("episode", TUTOR, `Write a short listening episode for Rohan: a natural, friendly conversation between two people, like a mini podcast.
+
+<question>
+Topic: ${topic}
+</question>
+
+- ${long ? "18 to 24" : "10 to 14"} lines, alternating between 2 speakers with Indian first names and a clear gender each (used to choose their voice).
+- Everyday spoken Hindi at a confident-beginner level: short sentences, common words, a few new ones.
+- Weave in some of these words Rohan is learning, where natural: ${known || "(none yet)"}.
+- Each line: speaker (exactly one of the speaker names), hi (Devanagari), rom, en.
+- vocab: 8 to 12 useful words from the lines, "hi" written exactly as in the lines, with a note (dictionary form, gender) or an empty string.
+- title_hi and title_en: a short, fun title.
+Keep it warm and light. Nothing political unless the topic asks for it, and then keep it balanced and good-humoured.`, 5000);
       return json(out);
     }
 

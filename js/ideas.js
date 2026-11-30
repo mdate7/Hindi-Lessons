@@ -10,7 +10,7 @@ const Ideas = {
   async load() {
     if (!Sync.user) return;
     const { data, error } = await Sync.client.from("requests").select("*").eq("user_id", Sync.user.id)
-      .neq("kind", "word").order("created_at", { ascending: false });
+      .in("kind", ["section", "feature"]).order("created_at", { ascending: false });
     if (error) { console.error(error); return; }
     this.mine = data;
   },
@@ -45,6 +45,7 @@ const Ideas = {
 const Admin = {
   requests: null,
   words: null,
+  answers: null,
   redemptions: null,
 
   async load() {
@@ -58,7 +59,8 @@ const Admin = {
     const done = (s) => (s === "shipped" || s === "not_now" ? 1 : 0);
     // Word look-ups are listed separately from section and feature requests.
     this.words = req.data.filter((r) => r.kind === "word");
-    this.requests = req.data.filter((r) => r.kind !== "word").sort((a, b) => done(a.status) - done(b.status) || b.votes - a.votes);
+    this.answers = req.data.filter((r) => r.kind === "survey");
+    this.requests = req.data.filter((r) => r.kind === "section" || r.kind === "feature").sort((a, b) => done(a.status) - done(b.status) || b.votes - a.votes);
     this.redemptions = red.data;
   },
 

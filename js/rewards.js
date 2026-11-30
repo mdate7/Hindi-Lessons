@@ -87,6 +87,18 @@ const Rewards = {
           }
         }
       }
+      // The same for a listening episode.
+      if (typeof Listen !== "undefined") {
+        for (const ep of Listen.list()) {
+          const key = "episode:" + ep.id;
+          const p = Listen.progress(ep);
+          if (!s.mangoPaid[key] && p.total >= 5 && p.known === p.total) {
+            s.mangoPaid[key] = Date.now();
+            s.earned.mango += 1;
+            msgs.push(`An Alphonso mango! You know every word from “${ep.title_en || "that episode"}”`);
+          }
+        }
+      }
       for (const sec of (items || SECTIONS)) {
         if (sec.script || s.sections[sec.id]) continue;
         const lines = ITEMS.filter((i) => i.section === sec.id);

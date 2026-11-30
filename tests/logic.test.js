@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -323,6 +323,31 @@ test("word of the day: two phones on the same day keep the first pick", () => {
   assert.strictEqual(m.hi, "हवा");
   assert.strictEqual(Wotd.merge(a, { date: "2026-12-02", hi: "नदी", t: 50 }).hi, "नदी");
   assert.strictEqual(Wotd.mergeHistory([{ date: "1", hi: "a" }], [{ date: "1", hi: "b" }, { date: "2", hi: "c" }]).length, 2);
+});
+
+test("listen: saving an episode's words, its mango once they're all known, and sync", () => {
+  Store.load();
+  const vocab = ["सूरज", "बारिश", "पेड़", "नदी", "चाँद"].map((hi) => ({ hi, rom: hi, en: hi, note: "" }));
+  Store.state.episodes.e1 = { id: "e1", added: 1, t: 1, title_hi: "", title_en: "Weather", speakers: [{ name: "Riya", gender: "female" }, { name: "Arjun", gender: "male" }],
+    lines: [{ speaker: "Riya", hi: "आज बारिश है", rom: "", en: "" }], vocab };
+  const ep = Listen.get("e1");
+  assert.strictEqual(Listen.saveAll(ep), 5);
+  assert.strictEqual(Store.status("नदी"), "learning");
+  assert.strictEqual(Listen.lookup("चाँद").en, "चाँद");
+  vocab.forEach((v) => Store.markKnown(v));
+  Rewards.check();
+  assert.strictEqual(Store.state.snacks.mangoPaid["episode:e1"] > 0, true);
+  const m = Store.merge(Store.state, Object.assign(Store.blank(), { episodes: { e1: { id: "e1", deleted: true, t: 2 } } }));
+  assert.strictEqual(m.episodes.e1.deleted, true);
+});
+
+test("listen: two speakers get different pitches; the podcast question is asked once", () => {
+  Store.load();
+  const ep = { speakers: [{ name: "A", gender: "female" }, { name: "B", gender: "female" }] };
+  assert.notStrictEqual(Listen.pitchFor(ep, "A"), Listen.pitchFor(ep, "B"));
+  assert.strictEqual(Listen.pendingQuestion(), "podcasts");
+  Store.state.answers = { podcasts: { option: "no", t: 1 } };
+  assert.strictEqual(Listen.pendingQuestion(), null);
 });
 
 console.log(`\n${passed} tests passed`);
