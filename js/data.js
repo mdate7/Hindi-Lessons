@@ -103,6 +103,30 @@ const SECTIONS = [
     ]
   },
   {
+    // Cricket banter about "Sandpaper-gate": Cape Town, March 2018, when
+    // Australia's Cameron Bancroft was filmed roughening the ball with sandpaper
+    // he then hid down his trousers. Captain Steve Smith and vice-captain David
+    // Warner were banned for a year, Bancroft for nine months, and Smith wept at
+    // his press conference. Hindi cricket talk borrows English words (match,
+    // sandpaper, ball tampering), so the useful Hindi is the verbs and judgements
+    // around them. It's a chat with Mihir; his likely lines are marked so Rohan can
+    // understand them as well as reply.
+    id: "sandpaper", hi: "सैंडपेपर कांड", en: "Sandpaper-gate", kind: "phrase",
+    items: [
+      ["मैच देखा?", "match dekha?", "Did you watch the match?", "Mihir might say"],
+      ["याद है, ऑस्ट्रेलिया का सैंडपेपर वाला कांड?", "yaad hai, Australia ka sandpaper waala kaand?", "Remember Australia’s sandpaper scandal?"],
+      ["उन्होंने गेंद से छेड़छाड़ की थी", "unhonne gend se chhedchhaad ki thi", "They tampered with the ball"],
+      ["उसने सैंडपेपर पैंट में छुपाया था", "usne sandpaper pant mein chhupaaya tha", "He hid the sandpaper in his trousers"],
+      ["कैमरे ने सब पकड़ लिया", "camere ne sab pakad liya", "The cameras caught everything"],
+      ["कप्तान पर एक साल की पाबंदी लगी", "kaptaan par ek saal ki paabandi lagi", "The captain got a one-year ban"],
+      ["स्मिथ रो पड़े थे", "Smith ro pade the", "Smith broke down in tears"],
+      ["यह तो सरासर बेईमानी है", "yeh to saraasar beimaani hai", "That’s downright cheating"],
+      ["खेल में ईमानदारी सबसे ज़रूरी है", "khel mein imaandaari sabse zaroori hai", "Honesty matters most in sport"],
+      ["चलो, कम से कम उन्होंने माफ़ी माँगी", "chalo, kam se kam unhonne maafi maangi", "Well, at least they said sorry"],
+      ["अगली बार उनकी जेबें चेक करना!", "agli baar unki jebein check karna!", "Check their pockets next time!", "teasing"]
+    ]
+  },
+  {
     id: "time", hi: "समय और दिन", en: "Time & days", kind: "word",
     items: [
       ["आज", "aaj", "Today"], ["कल", "kal", "Yesterday / tomorrow"], ["अभी", "abhi", "Now / right now"],

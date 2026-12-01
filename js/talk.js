@@ -15,6 +15,11 @@ const PRESET_SCENARIOS = [
     persona: "Uday is Rohan’s uncle: cheerful, a proud BJP supporter, loves a debate over chai. Rohan is quietly Team Cockroach (the Cockroach Janta Party, the 2026 online parody of the BJP). Keep it affectionate family banter: Uday teases, Rohan can tease back, nobody gets insulted. Rohan uses आप with him."
   },
   {
+    id: "sandpaper", title: "Sandpaper-gate", partner: "Mihir",
+    setup: "Watching cricket together, Mihir brings up Australia’s 2018 sandpaper scandal and won’t stop laughing about it.",
+    persona: "Mihir is Rohan’s brother. He follows the cricket and loves teasing Australia about Sandpaper-gate (Cape Town, March 2018: Cameron Bancroft roughened the ball with sandpaper and hid it down his trousers; captain Steve Smith and David Warner were banned for a year, Bancroft for nine months; Smith cried at his press conference). Keep the facts right and the tone light: brotherly banter about cheating and fair play, nothing nasty. As his brother he uses तुम with Rohan and simple Hindi; English cricket words like match, ball and sandpaper are fine, as Hindi speakers use them."
+  },
+  {
     id: "wedding", title: "Small talk at a wedding", partner: "A family friend",
     setup: "At a cousin’s wedding, a friendly older relative you’ve never met starts chatting to you.",
     persona: "A chatty, kind family friend in their fifties who asks the usual questions: what you do, where you live, when you’re getting married."
