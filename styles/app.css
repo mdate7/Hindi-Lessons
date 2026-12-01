@@ -370,3 +370,10 @@ body.is-welcome { padding-bottom: 0; }
 .ep-line--b .ep-who { background: var(--rani); color: var(--rani-ink); }
 .ep-text { flex: 1; font-size: 19px; line-height: 1.6; }
 .ep-text small { display: block; font-size: 14px; line-height: 1.4; margin-top: 2px; }
+
+/* Mihir's section draft editor */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.draft-line { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 10px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-md); }
+.draft-line input[name="hi"] { grid-column: 1 / -1; font: 700 20px var(--font-display); }
+.draft-wide { grid-column: 1 / -1; }
+.draft-state { margin: 0; }

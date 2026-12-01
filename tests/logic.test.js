@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -47,6 +47,40 @@ test("levels: every section starts at level 1, and only the top level asks for t
     assert.ok(Levels.isTop(two));
     assert.strictEqual(Levels.requestKey(two), "Next level of “Travel” (level 3)");
   } finally { SECTIONS.pop(); }
+});
+
+test("live sections: published rows join the lessons, skip taken lines, and can be taken out", () => {
+  const before = { s: SECTIONS.length, i: ITEMS.length, d: DICTIONARY.length };
+  const bankWord = DICTIONARY.find((d) => d.section === "bank");
+  const row = { id: "travel-2", series: "travel", level: 2, hi: "सफ़र २", en: "Travel 2", kind: "phrase", status: "published", items: [
+    { hi: "प्लेटफ़ॉर्म कौन सा है?", rom: "platform kaun sa hai?", en: "Which platform is it?", note: "" },
+    { hi: "ट्रेन लेट है", rom: "train late hai", en: "The train is late", note: "" },
+    { hi: "मुझे खिड़की वाली सीट चाहिए", rom: "mujhe khidki waali seat chaahiye", en: "I’d like a window seat", note: "" },
+    { hi: "वापसी का टिकट", rom: "vaapsi ka ticket", en: "Return ticket", note: "" },
+    { hi: bankWord.hi, rom: bankWord.rom, en: bankWord.en, note: "" },
+    { hi: "सीधे जाइए", rom: "seedhe jaaiye", en: "Go straight on", note: "already in Travel" },
+    { hi: "not hindi", rom: "x", en: "x", note: "" }
+  ] };
+  LiveSections.apply([row, { id: "Bad id!", kind: "word", hi: "x", en: "x", items: [] }]);
+  try {
+    const k = SECTIONS.findIndex((s) => s.id === "travel-2");
+    assert.ok(k > 0 && SECTIONS[k - 1].id === "travel", "next level sits right after its series");
+    assert.strictEqual(SECTIONS.length, before.s + 1, "the bad row is ignored");
+    const lines = ITEMS.filter((i) => i.section === "travel-2").map((i) => i.hi);
+    assert.strictEqual(lines.length, 5, "the Travel duplicate and the non-Hindi line are left out");
+    assert.ok(!DICTIONARY.some((d) => d.section === "bank" && d.hi === bankWord.hi), "a word-bank word moves into the section");
+    const seen = new Set();
+    for (const d of DICTIONARY) { assert.ok(!seen.has(d.hi), "duplicate " + d.hi); seen.add(d.hi); }
+    assert.ok(!Levels.isTop(SECTIONS[k - 1]) && Levels.isTop(SECTIONS[k]), "level 2 now offers level 3");
+    LiveSections.apply([row]);
+    assert.strictEqual(SECTIONS.length, before.s + 1, "re-applying doesn't add it twice");
+  } finally { LiveSections.remove(); }
+  assert.strictEqual(SECTIONS.length, before.s);
+  assert.strictEqual(ITEMS.length, before.i);
+  assert.ok(!SECTIONS.some((s) => s.id === "travel-2"));
+  // The moved word-bank word comes back on the next page load, not before.
+  assert.strictEqual(DICTIONARY.length, before.d - 1);
+  DICTIONARY.push(bankWord);
 });
 
 test("store: 'I know this' makes a word known, due in 3 days", () => {

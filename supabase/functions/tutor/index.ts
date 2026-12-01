@@ -6,6 +6,8 @@
 //   ask     – answer a question about a word or phrase
 //   word    – look up a word Rohan wants (English or Hindi), with an example
 //   episode – write a short listening episode (a dialogue) on a topic
+//   section – draft a lesson section from one of Rohan's requests (Mihir only;
+//             Mihir edits and publishes it from his admin screen)
 //
 // Secrets: ANTHROPIC_API_KEY (required), ANTHROPIC_MODEL (optional),
 // DAILY_AI_LIMIT (optional, default 150 calls per user per day).
@@ -96,6 +98,17 @@ const SCHEMAS: Record<string, unknown> = {
     required: ["title_hi", "title_en", "speakers", "lines", "vocab"],
     additionalProperties: false,
   },
+  section: {
+    type: "object",
+    properties: {
+      hi: str,
+      en: str,
+      kind: { type: "string", enum: ["word", "phrase"] },
+      items: { type: "array", items: item({ note: str }) },
+    },
+    required: ["hi", "en", "kind", "items"],
+    additionalProperties: false,
+  },
   word: {
     type: "object",
     properties: {
@@ -174,7 +187,12 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
-    if (!["article", "chat", "hint", "ask", "word", "episode"].includes(action)) return json({ error: "Unknown action" }, 400);
+    if (!["article", "chat", "hint", "ask", "word", "episode", "section"].includes(action)) return json({ error: "Unknown action" }, 400);
+    // Drafting sections is Mihir's job, from his admin screen.
+    if (action === "section") {
+      const { data: admin } = await supabase.rpc("is_admin");
+      if (admin !== true) return json({ error: "Only Mihir can draft sections." }, 403);
+    }
 
     // Daily cap, counted per user over the last 24 hours.
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -256,6 +274,33 @@ Topic: ${topic}
 - vocab: 8 to 12 useful words from the lines, "hi" written exactly as in the lines, with a note (dictionary form, gender) or an empty string.
 - title_hi and title_en: a short, fun title.
 Keep it warm and light. Nothing political unless the topic asks for it, and then keep it balanced and good-humoured.`, 5000);
+      return json(out);
+    }
+
+    if (action === "section") {
+      const request = String(body.request || "").trim().slice(0, 500);
+      if (request.length < 3) return json({ error: "That request is empty." }, 400);
+      const level = Math.max(1, Math.min(20, Number(body.level) || 1));
+      const clean = (a: unknown, n: number) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => String(x).slice(0, 80));
+      // Lines from earlier levels of the same series, so the next level builds on them without repeating them.
+      const earlier = clean(body.earlier, 120);
+      const series = String(body.series_name || "").slice(0, 80);
+      const out = await claude("section", TUTOR, `Draft a lesson section for the app, from Rohan's request:
+
+<question>
+${request}
+</question>
+
+${level > 1 && series ? `This is level ${level} of the "${series}" series. Rohan already has these lines from the earlier levels; don't repeat any of them, and step up the difficulty: less common words, longer sentences, more grammar.
+<question>
+${earlier.join("\n") || "(none)"}
+</question>` : "This is a new, level 1 section: the most useful everyday words or phrases on the topic, at a confident-beginner level."}
+
+- kind: "word" if it's mainly vocabulary (single words or short fixed expressions), "phrase" if it's mainly sentences to say.
+- items: 12 to 16 lines. Each: hi (Devanagari), rom (simple romanisation, no diacritics), en (short English meaning), note (gender for nouns; "said by a man"/"said by a woman" where the verb ending shows it; "polite" or "informal"; or anything handy; empty string if nothing).
+- Be accurate: Rohan learns from this. Use natural, everyday Hindi as families actually speak it. No duplicates within the section.
+- hi and en: a short section title in each language (en at most 3 words${level > 1 && series ? `; e.g. "${series} ${level}"` : ""}).
+Keep anything political or religious factual, balanced and respectful.`, 3000);
       return json(out);
     }
 
