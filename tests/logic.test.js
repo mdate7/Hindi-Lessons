@@ -13,7 +13,7 @@ for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -32,6 +32,21 @@ test("lesson data: every item has Hindi, romanisation and English", () => {
     assert.ok(i.rom && i.en, "missing fields: " + i.hi);
   }
   assert.ok(SECTIONS.every((s) => s.items.length >= 4), "every section has enough items for a 4-option quiz");
+});
+
+test("levels: every section starts at level 1, and only the top level asks for the next", () => {
+  const travel = SECTIONS.find((s) => s.id === "travel");
+  assert.strictEqual(Levels.of(travel), 1);
+  assert.ok(Levels.isTop(travel));
+  assert.strictEqual(Levels.requestKey(travel), "Next level of “Travel” (level 2)");
+  // Add a level 2 for the test, then take it out again.
+  const two = { id: "travel-2", series: "travel", level: 2, hi: "सफ़र २", en: "Travel 2", kind: "phrase", items: [] };
+  SECTIONS.push(two);
+  try {
+    assert.ok(!Levels.isTop(travel), "level 1 no longer offers the next level");
+    assert.ok(Levels.isTop(two));
+    assert.strictEqual(Levels.requestKey(two), "Next level of “Travel” (level 3)");
+  } finally { SECTIONS.pop(); }
 });
 
 test("store: 'I know this' makes a word known, due in 3 days", () => {

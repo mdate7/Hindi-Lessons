@@ -160,6 +160,161 @@ const SECTIONS = [
     ]
   },
   {
+    id: "travel", hi: "सफ़र", en: "Travel", kind: "phrase",
+    items: [
+      ["टिकट कहाँ मिलेगा?", "ticket kahaan milega?", "Where can I get a ticket?"],
+      ["स्टेशन कितनी दूर है?", "station kitni door hai?", "How far is the station?"],
+      ["यह ट्रेन दिल्ली जाती है?", "yeh train Dilli jaati hai?", "Does this train go to Delhi?"],
+      ["मुझे होटल जाना है", "mujhe hotel jaana hai", "I need to go to the hotel"],
+      ["सीधे जाइए", "seedhe jaaiye", "Go straight on", "polite"],
+      ["बाएँ मुड़िए", "baayen mudiye", "Turn left", "polite"],
+      ["दाएँ मुड़िए", "daayen mudiye", "Turn right", "polite"],
+      ["भैया, मीटर से चलेंगे?", "bhaiya, meter se chalenge?", "Will you go by the meter?", "to an auto or taxi driver"],
+      ["यहीं रोक दीजिए", "yahin rok deejiye", "Stop right here, please"],
+      ["कितना समय लगेगा?", "kitna samay lagega?", "How long will it take?"],
+      ["क्या यह सीट ख़ाली है?", "kya yeh seat khaali hai?", "Is this seat free?"],
+      ["मेरा सामान खो गया है", "mera saamaan kho gaya hai", "My luggage is lost"]
+    ]
+  },
+  {
+    id: "politics", hi: "ख़बरें और राजनीति", en: "News & politics", kind: "word",
+    items: [
+      ["ख़बर", "khabar", "News / a news story"],
+      ["राजनीति", "raajneeti", "Politics"],
+      ["सरकार", "sarkaar", "Government"],
+      ["चुनाव", "chunaav", "Election"],
+      ["मतदान", "matdaan", "Voting"],
+      ["प्रधानमंत्री", "pradhaanmantri", "Prime minister"],
+      ["मंत्री", "mantri", "Minister"],
+      ["संसद", "sansad", "Parliament"],
+      ["दल", "dal", "Political party", "people also just say पार्टी"],
+      ["नेता", "neta", "Leader / politician"],
+      ["विपक्ष", "vipaksh", "The opposition"],
+      ["जनता", "janta", "The public, the people", "as in Janta Party"],
+      ["क़ानून", "kaanoon", "Law"],
+      ["बहस", "bahas", "Debate / argument"],
+      ["विरोध", "virodh", "Protest / opposition to something"],
+      ["अर्थव्यवस्था", "arthvyavastha", "The economy"]
+    ]
+  },
+  {
+    // The three tense sections teach patterns, not just phrases: the verb ending
+    // changes with who's speaking, so the notes flag the gendered forms.
+    id: "present", hi: "वर्तमान काल", en: "Present tense", kind: "phrase",
+    items: [
+      ["मैं रोज़ काम पर जाता हूँ", "main roz kaam par jaata hoon", "I go to work every day", "said by a man; -ता for habits"],
+      ["मैं चाय पीती हूँ", "main chai peeti hoon", "I drink tea", "said by a woman; a man says पीता"],
+      ["वह हिंदी बोलता है", "voh Hindi bolta hai", "He speaks Hindi"],
+      ["वह हिंदी बोलती है", "voh Hindi bolti hai", "She speaks Hindi"],
+      ["आप कहाँ रहते हैं?", "aap kahaan rehte hain?", "Where do you live?", "polite"],
+      ["तुम क्या करते हो?", "tum kya karte ho?", "What do you do?", "to a man, informal"],
+      ["मैं नहीं जानता", "main nahin jaanta", "I don’t know", "said by a man"],
+      ["मैं खाना बना रहा हूँ", "main khaana bana raha hoon", "I’m cooking", "said by a man; रहा = right now"],
+      ["वह सो रही है", "voh so rahi hai", "She is sleeping"],
+      ["बच्चे खेल रहे हैं", "bachche khel rahe hain", "The children are playing"],
+      ["क्या तुम सुन रहे हो?", "kya tum sun rahe ho?", "Are you listening?", "to a man"],
+      ["बारिश हो रही है", "baarish ho rahi hai", "It’s raining"]
+    ]
+  },
+  {
+    id: "past", hi: "भूतकाल", en: "Past tense", kind: "phrase",
+    items: [
+      ["मैंने खाना खाया", "maine khaana khaaya", "I ate", "with ने, the verb matches the thing (खाना), not you"],
+      ["मैंने चाय पी", "maine chai pee", "I drank tea", "पी because चाय is feminine"],
+      ["मैं घर गया", "main ghar gaya", "I went home", "said by a man; जाना never takes ने"],
+      ["वह कल आई", "voh kal aayi", "She came yesterday"],
+      ["हम बाज़ार गए", "hum baazaar gaye", "We went to the market"],
+      ["तुमने क्या कहा?", "tumne kya kaha?", "What did you say?"],
+      ["मैंने उसे देखा", "maine use dekha", "I saw him / her"],
+      ["तुमने फ़ोन क्यों नहीं उठाया?", "tumne phone kyon nahin uthaaya?", "Why didn’t you pick up the phone?"],
+      ["मैं सो रहा था", "main so raha tha", "I was sleeping", "said by a man"],
+      ["मैं भारत में था", "main Bhaarat mein tha", "I was in India", "said by a man"],
+      ["वह बहुत अच्छा था", "voh bahut accha tha", "It was really good"],
+      ["मैं थक गया था", "main thak gaya tha", "I was tired", "said by a man"]
+    ]
+  },
+  {
+    id: "future", hi: "भविष्य काल", en: "Future tense", kind: "phrase",
+    items: [
+      ["मैं कल आऊँगा", "main kal aaoonga", "I’ll come tomorrow", "said by a man; a woman says आऊँगी"],
+      ["वह कल आएगी", "voh kal aayegi", "She’ll come tomorrow"],
+      ["हम दिल्ली जाएँगे", "hum Dilli jaayenge", "We’ll go to Delhi"],
+      ["मैं तुम्हें फ़ोन करूँगा", "main tumhein phone karoonga", "I’ll call you", "said by a man"],
+      ["तुम क्या खाओगे?", "tum kya khaaoge?", "What will you eat?", "to a man"],
+      ["आप कब आएँगे?", "aap kab aayenge?", "When will you come?", "polite"],
+      ["बारिश होगी", "baarish hogi", "It will rain"],
+      ["वह ठीक हो जाएगा", "voh theek ho jaayega", "He’ll be fine"],
+      ["मैं कोशिश करूँगा", "main koshish karoonga", "I’ll try", "said by a man"],
+      ["शायद मैं देर से पहुँचूँगा", "shaayad main der se pahunchoonga", "I’ll probably be late", "said by a man"],
+      ["कल मिलेंगे", "kal milenge", "See you tomorrow"],
+      ["मैं निकलने वाला हूँ", "main nikalne waala hoon", "I’m about to leave", "said by a man; वाला = about to"]
+    ]
+  },
+  {
+    id: "history", hi: "भारत का इतिहास", en: "Indian history", kind: "word",
+    items: [
+      ["इतिहास", "itihaas", "History"],
+      ["राजा", "raaja", "King"],
+      ["रानी", "raani", "Queen"],
+      ["सम्राट", "samraat", "Emperor", "e.g. सम्राट अशोक"],
+      ["साम्राज्य", "saamraajya", "Empire"],
+      ["छत्रपति", "chhatrapati", "Chhatrapati", "the title of Shivaji, the Maratha king"],
+      ["युद्ध", "yuddh", "War / battle"],
+      ["क़िला", "kila", "Fort"],
+      ["महल", "mahal", "Palace"],
+      ["मुग़ल", "Mughal", "The Mughals", "ruled much of India from 1526"],
+      ["अंग्रेज़", "angrez", "The British / English people"],
+      ["स्वतंत्रता संग्राम", "svatantrata sangraam", "The freedom struggle"],
+      ["आज़ादी", "aazaadi", "Freedom / independence", "India’s: 15 August 1947"],
+      ["बँटवारा", "bantvaara", "Partition", "of India and Pakistan, 1947"],
+      ["संविधान", "samvidhaan", "Constitution", "India’s came into force on 26 January 1950"],
+      ["गणतंत्र दिवस", "gantantra divas", "Republic Day", "26 January"]
+    ]
+  },
+  {
+    id: "hinduism", hi: "हिंदू धर्म", en: "Hinduism", kind: "word",
+    items: [
+      ["धर्म", "dharm", "Religion / duty"],
+      ["भगवान", "bhagvaan", "God"],
+      ["देवी", "devi", "Goddess"],
+      ["मंदिर", "mandir", "Temple"],
+      ["पूजा", "pooja", "Worship, a prayer ritual"],
+      ["आरती", "aarti", "Aarti", "prayer sung while waving lamps"],
+      ["प्रसाद", "prasaad", "Prasad", "food offered to God, then shared"],
+      ["दीया", "diya", "Clay lamp"],
+      ["मंत्र", "mantra", "Mantra"],
+      ["आशीर्वाद", "aashirvaad", "Blessing"],
+      ["व्रत", "vrat", "A religious fast"],
+      ["कर्म", "karm", "Karma, actions"],
+      ["पुनर्जन्म", "punarjanm", "Rebirth"],
+      ["त्योहार", "tyohaar", "Festival"],
+      ["दिवाली", "Diwali", "Diwali", "the festival of lights"],
+      ["होली", "Holi", "Holi", "the festival of colours"],
+      ["गणपति", "Ganpati", "Ganesh", "Ganeshotsav is huge in Maharashtra"]
+    ]
+  },
+  {
+    id: "cooking", hi: "खाना बनाना", en: "Cooking", kind: "word",
+    items: [
+      ["पकाना", "pakaana", "To cook"],
+      ["काटना", "kaatna", "To cut / chop"],
+      ["तलना", "talna", "To fry"],
+      ["उबालना", "ubaalna", "To boil"],
+      ["भूनना", "bhoonna", "To roast / brown"],
+      ["मिलाना", "milaana", "To mix"],
+      ["तड़का", "tadka", "Tadka", "spices sizzled in hot oil or ghee"],
+      ["हल्दी", "haldi", "Turmeric"],
+      ["जीरा", "jeera", "Cumin"],
+      ["प्याज़", "pyaaz", "Onion"],
+      ["लहसुन", "lahsun", "Garlic"],
+      ["अदरक", "adrak", "Ginger"],
+      ["तेल", "tel", "Oil"],
+      ["घी", "ghee", "Ghee", "clarified butter"],
+      ["आटा", "aata", "Wheat flour"],
+      ["कड़ाही", "kadaahi", "Kadai", "deep, rounded pan"]
+    ]
+  },
+  {
     id: "vowels", hi: "स्वर", en: "Script: vowels", kind: "letter", script: true,
     items: [
       ["अ", "a", "अनार", "anaar", "pomegranate"], ["आ", "aa", "आम", "aam", "mango"],
@@ -199,3 +354,22 @@ const ITEMS = SECTIONS.flatMap((s) => s.items.map((r) =>
     : { hi: r[0], rom: r[1], en: r[2], note: r[3] || "", kind: s.kind, section: s.id }
 ));
 const DICTIONARY = ITEMS.filter((i) => i.kind !== "letter");
+
+// Levels. Every section is level 1 of its own series unless it says otherwise.
+// A harder follow-up is a new section placed after it, sharing the series:
+//   { id: "travel-2", series: "travel", level: 2, hi: "सफ़र २", en: "Travel 2", … }
+// Only the highest level in a series offers "Ask for the next level", so
+// Rohan always asks for the one that doesn't exist yet.
+const Levels = {
+  of(s) { return s.level || 1; },
+  series(s) { return s.series || s.id; },
+  // The level-1 section names the series, so requests read the same at every level.
+  name(s) {
+    const first = SECTIONS.find((x) => this.series(x) === this.series(s) && this.of(x) === 1);
+    return (first || s).en;
+  },
+  isTop(s) { return !SECTIONS.some((x) => this.series(x) === this.series(s) && this.of(x) > this.of(s)); },
+  // The request's opening words, also used to spot one he's already sent.
+  requestKey(s) { return `Next level of “${this.name(s)}” (level ${this.of(s) + 1})`; },
+  requestText(s) { return `${this.requestKey(s)}: more words and harder sentences, please. `; }
+};

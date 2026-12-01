@@ -127,6 +127,13 @@ const App = {
         Quiz.start(Views.sectionItems(s), { title: s.en, max: 8, back: `#section/${s.id}` });
         break;
       }
+      case "ask-next-level": {
+        const s = Views.section(el.dataset.id);
+        Views.ideas.kind = "section";
+        Views.ideas.draft = Levels.requestText(s);
+        location.hash = "#ideas";
+        break;
+      }
       case "quiz-pick": Quiz.pick(Number(el.dataset.i)); break;
       case "quiz-next": Quiz.next(); break;
       case "learn-reveal": Views.learn.revealed = true; this.render(true); Speech.say(Views.sectionItems(Views.section(Views.learn.id))[Views.learn.idx].hi); break;
