@@ -73,6 +73,7 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 ## Words
 
 - **Adding words:** lesson words go in a section in `js/data.js`; everyday words go in a topic in `js/wordbank.js`. Same line format: `[Hindi, romanisation, English, optional note]`. Tests check for duplicates and missing fields.
+- **Levels:** every section is level 1 of its own series. The top level of each series ends with "Want level 2?", which opens the Ideas form with a request filled in (`Levels.requestText`), so Rohan can add what he'd like before sending. Once sent, the card shows its status and Mihir's reply, matched by `Levels.requestKey`. To ship a next level, add a new section straight after the last one with `series` set to the first section's id and `level` one higher (e.g. `{ id: "travel-2", series: "travel", level: 2, … }`), with no lines repeated from earlier levels, then mark the request shipped.
 - **Look-ups:** typing a word in the Words search and pressing Enter (or "Ask the tutor for …") calls the tutor's `word` action. The look-up is logged as a `requests` row with `kind = 'word'` (no email); Mihir sees these in his admin screen, and they're kept out of Rohan's Ideas list.
 - **Word of the day:** `Wotd.today()` picks from words Rohan hasn't met yet, stable for the day (hashed from the date), with no repeats for 30 days. An example sentence is fetched from the tutor once a day and kept in `Store.state.wotd`. It's never a notification, just a card on Home.
 

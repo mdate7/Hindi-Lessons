@@ -42,7 +42,8 @@ const Views = {
       const k = this.knownIn(s);
       const n = this.sectionItems(s).length;
       const sub = k === null ? `${n} letters` : k === n ? "All known" : k ? `${k} of ${n} known` : `${n} to learn`;
-      return `<a class="tile" href="#section/${s.id}"><span class="tile-hi" lang="hi">${UI.esc(s.hi)}</span><span class="tile-en">${UI.esc(s.en)}</span><span class="tile-sub">${sub}</span></a>`;
+      const lvl = Levels.of(s) > 1 ? ` <small class="muted">· level ${Levels.of(s)}</small>` : "";
+      return `<a class="tile" href="#section/${s.id}"><span class="tile-hi" lang="hi">${UI.esc(s.hi)}</span><span class="tile-en">${UI.esc(s.en)}${lvl}</span><span class="tile-sub">${sub}</span></a>`;
     };
     return `<header class="hero">
         <div class="hero-top"><p class="hero-day">${day} · no rush, pick anything</p><a href="#settings" class="icon-btn" aria-label="Settings">${UI.icon("cog")}</a></div>
@@ -74,9 +75,29 @@ const Views = {
     return `<section class="screen">
       <div class="topbar"><a href="#home" class="link-back">${UI.icon("back")} Home</a></div>
       <h1 class="page-title"><span lang="hi">${UI.esc(s.hi)}</span> · ${UI.esc(s.en)}</h1>
+      ${s.script ? "" : `<p class="muted small">Level ${Levels.of(s)}</p>`}
       <div class="row"><a class="btn" href="#learn/${s.id}">Learn the cards</a><button type="button" class="btn btn--ghost" data-act="quiz-section" data-id="${s.id}">Quiz me</button></div>
       <div class="list">${rows}</div>
+      ${this.nextLevelCard(s)}
     </section>`;
+  },
+
+  // At the bottom of the top level of each section: ask Mihir for a harder one.
+  // It opens the Ideas form with the request filled in, so Rohan can add what
+  // he'd like in it before sending. Once sent, the card shows its status instead.
+  nextLevelCard(s) {
+    if (s.script || !Levels.isTop(s)) return "";
+    const next = Levels.of(s) + 1;
+    if (Sync.user && !Ideas.mine) this.fetchOnce("ideas", () => Ideas.load());
+    const sent = (Ideas.mine || []).find((r) => r.kind === "section" && String(r.body).startsWith(Levels.requestKey(s)));
+    if (sent) {
+      return `<div class="panel stack"><h2>Level ${next} is on Mihir’s list</h2>
+        <p class="muted">${UI.esc(STATUS_LABELS[sent.status] || sent.status)}${sent.reply ? ` · Mihir: “${UI.esc(sent.reply)}”` : ""}</p>
+        <a class="small-link" href="#ideas">See your requests</a></div>`;
+    }
+    return `<div class="panel stack"><h2>Want level ${next}?</h2>
+      <p class="muted">Ask Mihir for a harder ${UI.esc(Levels.name(s))} section, with more words and longer sentences. Add anything you’d like in it.</p>
+      <button type="button" class="btn btn--ghost" data-act="ask-next-level" data-id="${s.id}">Ask for level ${next}</button></div>`;
   },
 
   learnCard(id) {

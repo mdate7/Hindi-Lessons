@@ -41,6 +41,8 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Word bank of ~300 everyday words, by topic, in the Dictionary
 - [x] Look up any word with the tutor; look-ups are logged for Mihir as word requests
 - [x] Word of the day on Home (unknown words first, example sentence, no repeats for 30 days)
+- [x] Eight more sections: Travel, News & politics, Present / Past / Future tense, Indian history, Hinduism, Cooking
+- [x] "Ask for the next level" on every section; harder levels are new sections sharing a `series`
 - [ ] Mihir: run the word-requests migration and redeploy `tutor` (see PR #5)
 - [ ] Add the best looked-up words to the word bank every so often
 
