@@ -109,11 +109,11 @@ const SECTIONS = [
     // Warner were banned for a year, Bancroft for nine months, and Smith wept at
     // his press conference. Hindi cricket talk borrows English words (match,
     // sandpaper, ball tampering), so the useful Hindi is the verbs and judgements
-    // around them. Lines a cousin or friend might say are marked so Rohan can
+    // around them. It's a chat with Mihir; his likely lines are marked so Rohan can
     // understand them as well as reply.
     id: "sandpaper", hi: "सैंडपेपर कांड", en: "Sandpaper-gate", kind: "phrase",
     items: [
-      ["मैच देखा?", "match dekha?", "Did you watch the match?", "a friend might say"],
+      ["मैच देखा?", "match dekha?", "Did you watch the match?", "Mihir might say"],
       ["याद है, ऑस्ट्रेलिया का सैंडपेपर वाला कांड?", "yaad hai, Australia ka sandpaper waala kaand?", "Remember Australia’s sandpaper scandal?"],
       ["उन्होंने गेंद से छेड़छाड़ की थी", "unhonne gend se chhedchhaad ki thi", "They tampered with the ball"],
       ["उसने सैंडपेपर पैंट में छुपाया था", "usne sandpaper pant mein chhupaaya tha", "He hid the sandpaper in his trousers"],
