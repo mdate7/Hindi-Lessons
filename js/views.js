@@ -407,9 +407,20 @@ const Views = {
     </section>`;
   },
 
-  admin() {
+  admin(draftId) {
     if (!Sync.isAdmin) return `<section class="screen"><div class="topbar"><a href="#settings" class="link-back">${UI.icon("back")} Settings</a></div><div class="panel"><p>This screen is for Mihir.</p></div></section>`;
-    if (!Admin.requests) this.fetchOnce("admin", () => Admin.load());
+    if (!Admin.requests) {
+      this.fetchOnce("admin", async () => {
+        await Promise.all([Admin.load(), Drafts.load()]);
+        // Not awaited: drafts arrive one by one and the screen updates as each lands.
+        Drafts.autoDraft(() => {
+          const r = App.route();
+          const typing = document.activeElement && document.activeElement.matches("input, textarea, select");
+          if (r.name === "admin" && !r.arg && !typing) App.render(true);
+        });
+      });
+    }
+    if (draftId) return this.draftEditor(draftId);
     const owed = (Admin.redemptions || []).filter((r) => r.status !== "fulfilled");
     const owedHtml = owed.length ? owed.map((r) => `<div class="prize"><div class="prize-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">claimed ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div><button type="button" class="btn btn--sm" data-act="admin-fulfil" data-id="${UI.esc(r.id)}">Mark done</button></div>`).join("")
       : `<p class="muted">Nothing owed right now.</p>`;
@@ -417,6 +428,7 @@ const Views = {
     const reqHtml = (Admin.requests || []).map((r) => `
       <form class="panel stack admin-req" data-id="${UI.esc(r.id)}">
         <p><b>${UI.esc(r.body)}</b><br><small class="muted">${r.kind === "section" ? "Section" : "Feature"} · wants it ${Number(r.votes) || 1}/5 · ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></p>
+        ${r.kind === "section" ? this.draftLine(r) : ""}
         <label>Status<select name="status">${opts(r.status)}</select></label>
         <label>Reply to Rohan<input name="reply" maxlength="500" value="${UI.esc(r.reply || "")}"></label>
         <button class="btn btn--sm btn--ghost" type="submit">Save</button>
@@ -438,6 +450,85 @@ const Views = {
         <p class="muted small">To add words to the dictionary, ask Claude to put them in <code>js/wordbank.js</code>.</p>` : `<p class="muted">None yet.</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
     </section>`;
+  },
+
+  // Under each section request on the admin screen: where its AI draft is up to.
+  draftLine(r) {
+    if (!Drafts.rows) return "";
+    const d = Drafts.forRequest(r.id);
+    const state = Drafts.drafting[r.id];
+    if (state === "busy") return `<p class="draft-state muted">✍️ The tutor is drafting this section…</p>`;
+    if (d) {
+      const n = (d.items || []).length;
+      return `<a class="btn btn--sm ${d.status === "published" ? "btn--ghost" : ""}" href="#admin/${UI.esc(d.id)}">${d.status === "published" ? "Live" : "Review draft"}: ${UI.esc(d.en)} · ${n} lines</a>`;
+    }
+    if (["shipped", "not_now"].includes(r.status)) return "";
+    return `${state ? `<p class="error" role="alert">${UI.esc(state)}</p>` : ""}
+      <button type="button" class="btn btn--sm btn--ghost" data-act="draft-make" data-id="${UI.esc(r.id)}">Draft it with the tutor</button>`;
+  },
+
+  // Mihir's editor for one drafted section. Edits are kept in draftEdit while
+  // he works, so adding or removing a line doesn't lose what he's typed.
+  draftEdit: null,
+
+  draftEditor(id) {
+    const back = `<div class="topbar"><a href="#admin" class="link-back">${UI.icon("back")} Admin</a></div>`;
+    if (!Drafts.rows) return `<section class="screen">${back}<p class="muted">Loading…</p></section>`;
+    const d = Drafts.get(id);
+    if (!d) return `<section class="screen">${back}<div class="panel"><p>That draft has gone.</p></div></section>`;
+    if (!this.draftEdit || this.draftEdit.id !== id) this.draftEdit = JSON.parse(JSON.stringify(d));
+    const E = this.draftEdit;
+    const req = (Admin.requests || []).find((r) => r.id === d.request_id);
+    // Lines another section already teaches are skipped when it's published, so flag them now.
+    const where = (hi) => { const it = ITEMS.find((i) => i.hi === hi && i.section !== d.id); return it ? (Views.section(it.section) || {}).en : ""; };
+    const busy = Drafts.drafting[d.request_id] === "busy";
+    const lines = E.items.map((it, k) => {
+      const dup = where(String(it.hi).trim());
+      return `<fieldset class="draft-line">
+        <legend class="sr-only">Line ${k + 1}</legend>
+        <input name="hi" data-k="${k}" value="${UI.esc(it.hi)}" lang="hi" aria-label="Hindi, line ${k + 1}" placeholder="हिंदी">
+        <input name="rom" data-k="${k}" value="${UI.esc(it.rom)}" aria-label="Romanisation, line ${k + 1}" placeholder="romanisation">
+        <input name="en" data-k="${k}" value="${UI.esc(it.en)}" aria-label="English, line ${k + 1}" placeholder="English">
+        <input name="note" data-k="${k}" value="${UI.esc(it.note || "")}" aria-label="Note, line ${k + 1}" placeholder="note (optional)">
+        ${dup ? `<small class="muted draft-wide">Already in “${UI.esc(dup)}”, so it’ll be left out.</small>` : ""}
+        <button type="button" class="btn btn--sm btn--ghost draft-wide" data-act="draft-line-remove" data-k="${k}">Remove line ${k + 1}</button>
+      </fieldset>`;
+    }).join("");
+    return `<section class="screen">
+      ${back}
+      <h1 class="page-title">${d.status === "published" ? "Live section" : "Draft section"}</h1>
+      ${req ? `<p class="muted">Rohan asked: “${UI.esc(req.body)}”</p>` : ""}
+      <p class="muted small">Level ${Number(d.level) || 1}${d.series !== d.id ? ` of the ${UI.esc((Views.section(d.series) || {}).en || d.series)} series` : ""} · check the Hindi before publishing: Rohan learns from it.</p>
+      <form id="draft-form" class="stack">
+        <div class="panel stack">
+          <label>Title in Hindi<input name="title_hi" value="${UI.esc(E.hi)}" lang="hi" maxlength="80"></label>
+          <label>Title in English<input name="title_en" value="${UI.esc(E.en)}" maxlength="80"></label>
+          <label>Type<select name="kind"><option value="phrase" ${E.kind === "phrase" ? "selected" : ""}>Phrases (sentences to say)</option><option value="word" ${E.kind === "word" ? "selected" : ""}>Words</option></select></label>
+        </div>
+        ${lines}
+        <button type="button" class="btn btn--ghost" data-act="draft-line-add">+ Add a line</button>
+        <div class="row row--stack">
+          <button type="submit" class="btn btn--ghost">Save changes</button>
+          ${d.status === "published"
+            ? `<button type="button" class="btn btn--ghost" data-act="draft-unpublish" data-id="${UI.esc(d.id)}">Take it down</button>`
+            : `<button type="button" class="btn" data-act="draft-publish" data-id="${UI.esc(d.id)}">Publish to Rohan</button>`}
+          ${req && d.status !== "published" ? `<button type="button" class="btn btn--ghost" data-act="draft-redo" data-id="${UI.esc(req.id)}" ${busy ? "disabled" : ""}>${busy ? "Redrafting…" : "Start again with a new draft"}</button>` : ""}
+          ${d.status !== "published" ? `<button type="button" class="btn btn--ghost" data-act="draft-delete" data-id="${UI.esc(d.id)}">Delete draft</button>` : ""}
+        </div>
+      </form>
+    </section>`;
+  },
+
+  // Copy what's in the editor's fields into draftEdit.
+  readDraftForm() {
+    const f = document.getElementById("draft-form");
+    const E = this.draftEdit;
+    if (!f || !E) return E;
+    E.hi = f.elements.title_hi.value.trim();
+    E.en = f.elements.title_en.value.trim();
+    E.kind = f.elements.kind.value;
+    f.querySelectorAll(".draft-line input").forEach((i) => { const it = E.items[Number(i.dataset.k)]; if (it) it[i.name] = i.value.trim(); });
+    return E;
   },
 
   // ---------- Phase 3: News ----------

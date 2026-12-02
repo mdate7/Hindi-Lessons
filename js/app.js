@@ -17,7 +17,7 @@ const App = {
       case "settings": return Views.settings();
       case "treats": return Views.treats();
       case "ideas": return Views.ideasPage(r.arg);
-      case "admin": return Views.admin();
+      case "admin": return Views.admin(r.arg);
       case "talk": return Views.talkPage(r.arg);
       case "news": return Views.newsPage(r.arg);
       case "listen": return Views.listenPage(r.arg);
@@ -81,6 +81,11 @@ const App = {
         .then(() => UI.toast("Saved. Rohan will see it next time he looks."))
         .catch((err) => UI.toast(err.message));
     }));
+    const draftForm = document.getElementById("draft-form");
+    if (draftForm) draftForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      this.saveDraft().then(() => UI.toast("Saved")).catch((err) => UI.toast(err.message));
+    });
     const newsForm = document.getElementById("news-form");
     if (newsForm) newsForm.addEventListener("submit", (e) => { e.preventDefault(); this.addArticle(); });
     const talkForm = document.getElementById("talk-form");
@@ -127,6 +132,30 @@ const App = {
         Quiz.start(Views.sectionItems(s), { title: s.en, max: 8, back: `#section/${s.id}` });
         break;
       }
+      case "draft-make": case "draft-redo": {
+        const req = (Admin.requests || []).find((r) => r.id === el.dataset.id);
+        if (!req) break;
+        Views.draftEdit = null;
+        const p = Drafts.draft(req);
+        this.render(true);
+        p.then(() => UI.toast("Draft ready")).catch((e) => UI.toast(e.message)).finally(() => this.render(true));
+        break;
+      }
+      case "draft-line-add": Views.readDraftForm().items.push({ hi: "", rom: "", en: "", note: "" }); this.render(true); break;
+      case "draft-line-remove": Views.readDraftForm().items.splice(Number(el.dataset.k), 1); this.render(true); break;
+      case "draft-publish": {
+        el.disabled = true;
+        this.saveDraft()
+          .then(() => Drafts.publish(el.dataset.id))
+          .then(() => { Views.draftEdit = null; UI.toast("Published. Rohan gets it next time he opens the app."); location.hash = "#admin"; })
+          .catch((e) => { el.disabled = false; UI.toast(e.message); });
+        break;
+      }
+      case "draft-unpublish": Drafts.unpublish(el.dataset.id).then(() => { Views.draftEdit = null; UI.toast("Taken down. It’s a draft again."); this.render(true); }).catch((e) => UI.toast(e.message)); break;
+      case "draft-delete":
+        if (!confirm("Delete this draft? Rohan’s request stays, and you can draft it again.")) break;
+        Drafts.remove(el.dataset.id).then(() => { Views.draftEdit = null; location.hash = "#admin"; }).catch((e) => UI.toast(e.message));
+        break;
       case "ask-next-level": {
         const s = Views.section(el.dataset.id);
         Views.ideas.kind = "section";
@@ -362,6 +391,13 @@ const App = {
     }
   },
 
+  // Save the open draft editor's fields, dropping empty lines.
+  async saveDraft() {
+    const E = Views.readDraftForm();
+    E.items = E.items.filter((i) => i.hi || i.rom || i.en);
+    await Drafts.save(E.id, { hi: E.hi, en: E.en, kind: E.kind, items: E.items });
+  },
+
   async init() {
     Store.load();
     this.applyTheme();
@@ -382,9 +418,14 @@ const App = {
     });
     // Voices load late on Android; re-render so quizzes can include listening questions.
     if (Speech.supported) { try { speechSynthesis.addEventListener("voiceschanged", () => { if (this.route().name === "settings") this.render(true); }); } catch (e) { /* ignore */ } }
+    // Sections Mihir has published, from the copy on the phone first, then fresh.
+    LiveSections.loadCached();
     this.render();
     await Sync.init();
-    if (Sync.user) this.render(true);
+    if (Sync.user) {
+      await LiveSections.refresh().catch((e) => console.warn("sections", e));
+      this.render(true);
+    }
     // Snacks for anything learned before Phase 2 arrived.
     Rewards.announce(Rewards.check());
     // Chrome offers "install" through this event; keep it for the welcome's button.

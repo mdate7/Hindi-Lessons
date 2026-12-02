@@ -34,8 +34,9 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/ui.js` | `UI`: escaping, the script-help sheet, toasts, small render helpers |
 | `js/prizes.js` | `SNACKS` and `PRIZES`: what Rohan earns and what he can swap it for (Mihir edits this) |
 | `js/rewards.js` | `Rewards`: snack earning rules, balances, and redeeming prizes |
-| `js/ideas.js` | `Ideas` (Rohan's requests and votes) and `Admin` (Mihir's view of requests and prizes owed) |
+| `js/ideas.js` | `Ideas` (Rohan's requests and votes), `Admin` (Mihir's view of requests and prizes owed) and `Drafts` (AI-drafted sections Mihir edits and publishes) |
 | `js/ai.js` | `AI.call(action, payload)`: calls the `tutor` Edge Function (needs sign-in) |
+| `js/live-sections.js` | `LiveSections`: published sections from the `sections` table, merged into `SECTIONS`, `ITEMS` and `DICTIONARY` (cached on the phone for offline) |
 | `js/news.js` | `News`: saved articles, their words and phrases, tappable/highlighted paragraphs |
 | `js/talk.js` | `Talk` (practice conversations, presets in `PRESET_SCENARIOS`) and `Voice` (speech-to-text) |
 | `js/words.js` | `Lookup` (ask the tutor for any word; logged as a `word` request) and `Wotd` (word of the day) |
@@ -46,7 +47,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
-| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, `word`, `episode`, with fixed JSON output shapes and a daily cap |
+| `supabase/functions/tutor/` | Edge Function that calls Claude: `article`, `chat`, `hint`, `ask`, `word`, `episode`, `section` (Mihir only), with fixed JSON output shapes and a daily cap |
 | `tests/logic.test.js` | Node tests for `Store` and `Script` (`node tests/logic.test.js`) |
 
 ## Spaced repetition
@@ -73,7 +74,8 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 ## Words
 
 - **Adding words:** lesson words go in a section in `js/data.js`; everyday words go in a topic in `js/wordbank.js`. Same line format: `[Hindi, romanisation, English, optional note]`. Tests check for duplicates and missing fields.
-- **Levels:** every section is level 1 of its own series. The top level of each series ends with "Want level 2?", which opens the Ideas form with a request filled in (`Levels.requestText`), so Rohan can add what he'd like before sending. Once sent, the card shows its status and Mihir's reply, matched by `Levels.requestKey`. To ship a next level, add a new section straight after the last one with `series` set to the first section's id and `level` one higher (e.g. `{ id: "travel-2", series: "travel", level: 2, … }`), with no lines repeated from earlier levels, then mark the request shipped.
+- **Levels:** every section is level 1 of its own series. The top level of each series ends with "Want level 2?", which opens the Ideas form with a request filled in (`Levels.requestText`), so Rohan can add what he'd like before sending. Once sent, the card shows its status and Mihir's reply, matched by `Levels.requestKey`. Next levels are normally shipped as AI drafts (below); by hand, add a section straight after the last one with `series` set to the first section's id and `level` one higher (e.g. `{ id: "travel-2", series: "travel", level: 2, … }`).
+- **AI-drafted sections:** when Mihir opens his admin screen, the tutor's `section` action drafts a section for every open section request that hasn't got one (`Drafts.autoDraft`). A next-level request (matched by `Levels.requestKey`) is drafted as the next level of that series, given the earlier levels' lines so it doesn't repeat them. Mihir reviews it at `#admin/<id>`, then **Publish to Rohan** marks the row published and the request shipped with a reply. Published rows load at start-up (`LiveSections.refresh`) and slot in after their series, or before the script refresher. A line another section already teaches is left out; a word-bank word moves into the section. "Take it down" turns a published section back into a draft. Built-in sections stay in `js/data.js`.
 - **Look-ups:** typing a word in the Words search and pressing Enter (or "Ask the tutor for …") calls the tutor's `word` action. The look-up is logged as a `requests` row with `kind = 'word'` (no email); Mihir sees these in his admin screen, and they're kept out of Rohan's Ideas list.
 - **Word of the day:** `Wotd.today()` picks from words Rohan hasn't met yet, stable for the day (hashed from the date), with no repeats for 30 days. An example sentence is fetched from the tutor once a day and kept in `Store.state.wotd`. It's never a notification, just a card on Home.
 
@@ -102,7 +104,7 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 ## Supabase rules
 
 - Tables: `learner_state` (one jsonb row per user), `redemptions`, `requests` and `admins`. RLS keeps each user to their own rows; `public.is_admin()` lets Mihir (whose user id is in `admins`) see and update everything. Projects created after 30 May 2026 also need explicit `grant`s for the Data API; the migrations include them.
-- Tables also include `ai_calls` (one row per tutor call, for the daily cap).
+- Tables also include `ai_calls` (one row per tutor call, for the daily cap) and `sections` (AI-drafted sections: everyone signed in reads published rows, only Mihir sees drafts and writes; `id` and `series` are slugs because they go into links).
 - Edge Function secrets: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM` (notify); `ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`) and `DAILY_AI_LIMIT` (tutor). Both functions' CORS origin is `https://mdate7.github.io`; change it if the app moves to a custom domain.
 - **Claude writes migrations; Mihir reviews them and runs `supabase db push` himself.** Never commit service-role, Anthropic or email keys.
 

@@ -85,3 +85,104 @@ const Admin = {
     Object.assign(this.requests.find((x) => x.id === id) || {}, patch);
   }
 };
+
+// Section drafts: the tutor writes a draft section for each open section
+// request, Mihir edits it, and publishing puts it in front of Rohan (see
+// js/live-sections.js). Admin-only: the tutor and the table both check.
+const Drafts = {
+  rows: null,         // every row in `sections`, drafts and published
+  drafting: {},       // request id → "busy" | error message
+  tried: new Set(),   // requests already auto-drafted this session, so a failure doesn't loop
+
+  async load() {
+    const { data, error } = await Sync.client.from("sections").select("*").order("created_at", { ascending: false });
+    // Before the migration runs, there's no table: show nothing rather than an error.
+    this.rows = error ? [] : data;
+  },
+
+  forRequest(id) { return (this.rows || []).find((s) => s.request_id === id) || null; },
+  get(id) { return (this.rows || []).find((s) => s.id === id) || null; },
+
+  // What a request is asking for: the next level of an existing series, or a new one.
+  target(req) {
+    const all = SECTIONS.filter((s) => !s.script);
+    const top = all.find((s) => Levels.isTop(s) && String(req.body).startsWith(Levels.requestKey(s)));
+    if (!top) return { series: null, level: 1, name: "", earlier: [] };
+    const series = Levels.series(top);
+    const earlier = ITEMS.filter((i) => all.some((s) => s.id === i.section && Levels.series(s) === series)).map((i) => `${i.hi} (${i.en})`);
+    return { series, level: Levels.of(top) + 1, name: Levels.name(top), earlier };
+  },
+
+  // A safe, unused id: "travel-2" for a next level, a slug of the title for a new series.
+  newId(base) {
+    const taken = new Set(SECTIONS.map((s) => s.id).concat((this.rows || []).map((s) => s.id)));
+    const slug = String(base).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34) || "section";
+    let id = slug, n = 2;
+    while (taken.has(id)) id = `${slug}-${n++}`;
+    return id;
+  },
+
+  async draft(req) {
+    this.drafting[req.id] = "busy";
+    try {
+      const t = this.target(req);
+      const out = await AI.call("section", { request: req.body, level: t.level, series_name: t.name, earlier: t.earlier });
+      const old = this.forRequest(req.id);
+      const row = {
+        id: old ? old.id : this.newId(t.series ? `${t.series}-${t.level}` : out.en),
+        request_id: req.id, series: "", level: t.level,
+        hi: String(out.hi).slice(0, 80), en: String(out.en).slice(0, 80), kind: out.kind === "word" ? "word" : "phrase",
+        items: (out.items || []).slice(0, 40).map((i) => ({ hi: String(i.hi), rom: String(i.rom), en: String(i.en), note: String(i.note || "") })),
+        status: "draft", updated_at: new Date().toISOString()
+      };
+      row.series = t.series || row.id;
+      const { data, error } = await Sync.client.from("sections").upsert(row).select().single();
+      if (error) throw new Error("Couldn’t save the draft: " + error.message);
+      this.rows = [data].concat((this.rows || []).filter((s) => s.id !== data.id));
+      delete this.drafting[req.id];
+      return data;
+    } catch (e) {
+      this.drafting[req.id] = e.message || "Couldn’t draft it.";
+      throw e;
+    }
+  },
+
+  // Draft every open section request that hasn't got one yet, one at a time.
+  async autoDraft(onChange) {
+    const open = (Admin.requests || []).filter((r) => r.kind === "section" && !["shipped", "not_now"].includes(r.status)
+      && !this.forRequest(r.id) && !this.tried.has(r.id));
+    for (const r of open) {
+      this.tried.add(r.id);
+      try { await this.draft(r); } catch (e) { console.warn("draft", e); }
+      onChange();
+    }
+  },
+
+  async save(id, patch) {
+    const p = Object.assign({}, patch, { updated_at: new Date().toISOString() });
+    const { data, error } = await Sync.client.from("sections").update(p).eq("id", id).select().single();
+    if (error) throw new Error("Couldn’t save that: " + error.message);
+    this.rows = this.rows.map((s) => (s.id === id ? data : s));
+    return data;
+  },
+
+  // Publishing also marks Rohan's request shipped with a reply, so he hears about it.
+  async publish(id) {
+    const s = this.get(id);
+    if (!LiveSections.clean(s)) throw new Error("It needs a title and at least 4 complete lines.");
+    await this.save(id, { status: "published", published_at: new Date().toISOString() });
+    if (s.request_id) await Admin.saveRequest(s.request_id, "shipped", `It’s ready: “${s.en}”. You’ll find it on Home.`).catch(() => {});
+    await LiveSections.refresh();
+  },
+
+  async unpublish(id) {
+    await this.save(id, { status: "draft", published_at: null });
+    await LiveSections.refresh();
+  },
+
+  async remove(id) {
+    const { error } = await Sync.client.from("sections").delete().eq("id", id);
+    if (error) throw new Error("Couldn’t delete that.");
+    this.rows = this.rows.filter((s) => s.id !== id);
+  }
+};
