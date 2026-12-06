@@ -36,6 +36,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/rewards.js` | `Rewards`: snack earning rules, balances, and redeeming prizes |
 | `js/ideas.js` | `Ideas` (Rohan's requests and votes), `Admin` (Mihir's view of requests and prizes owed) and `Drafts` (AI-drafted sections Mihir edits and publishes) |
 | `js/ai.js` | `AI.call(action, payload)`: calls the `tutor` Edge Function (needs sign-in) |
+| `js/prior-learning.js` | `PRIOR_LEARNING` and `Prior`: words Rohan knows from his other lessons (his Vocabulary Audit), added once as known or learning, with their snacks marked as already paid |
 | `js/live-sections.js` | `LiveSections`: published sections from the `sections` table, merged into `SECTIONS`, `ITEMS` and `DICTIONARY` (cached on the phone for offline) |
 | `js/news.js` | `News`: saved articles, their words and phrases, tappable/highlighted paragraphs |
 | `js/talk.js` | `Talk` (practice conversations, presets in `PRESET_SCENARIOS`) and `Voice` (speech-to-text) |
