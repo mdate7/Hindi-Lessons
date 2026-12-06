@@ -31,6 +31,7 @@ const Store = {
       answers: {},    // Rohan's answers to Mihir's one-time questions, by key
       wotd: null,     // today's word of the day {date, hi, example, revealed, t}
       wotdHistory: [], // [{date, hi}], so words of the day don't repeat
+      imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
       t: 0
     };
   },
@@ -68,6 +69,7 @@ const Store = {
         this.state.wotdHistory = saved.wotdHistory || [];
         this.state.episodes = saved.episodes || {};
         this.state.answers = saved.answers || {};
+        this.state.imports = saved.imports || {};
       }
     } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
     return this.state;
@@ -190,6 +192,8 @@ const Store = {
     out.scenarios = this.mergeById(local.scenarios, remote.scenarios);
     out.episodes = this.mergeById(local.episodes, remote.episodes);
     out.answers = this.mergeById(local.answers, remote.answers);
+    // So an audit added on one phone isn't added again on another.
+    out.imports = this.mergeById(local.imports, remote.imports);
     if (typeof Wotd !== "undefined") {
       out.wotd = Wotd.merge(local.wotd, remote.wotd);
       out.wotdHistory = Wotd.mergeHistory(local.wotdHistory, remote.wotdHistory);

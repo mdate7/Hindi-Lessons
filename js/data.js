@@ -43,6 +43,24 @@ const SECTIONS = [
     ]
   },
   {
+    // Level 2 fills the gap in his lesson notes: the in-laws of each uncle and aunt.
+    id: "family-2", series: "family", level: 2, hi: "परिवार २", en: "Family 2", kind: "word",
+    items: [
+      ["चाची", "chaachi", "Aunt", "चाचा’s wife"],
+      ["ताऊ", "taau", "Uncle", "dad’s older brother"],
+      ["ताई", "taai", "Aunt", "ताऊ’s wife"],
+      ["मामी", "maami", "Aunt", "मामा’s wife"],
+      ["मौसा", "mausa", "Uncle", "मौसी’s husband"],
+      ["फूफा", "phoopha", "Uncle", "बुआ’s husband"],
+      ["भतीजा", "bhateeja", "Nephew", "your brother’s son"],
+      ["भतीजी", "bhateeji", "Niece", "your brother’s daughter"],
+      ["भांजा", "bhaanja", "Nephew", "your sister’s son"],
+      ["भांजी", "bhaanji", "Niece", "your sister’s daughter"],
+      ["चचेरा भाई", "chachera bhai", "Cousin", "चाचा’s son"],
+      ["ममेरा भाई", "mamera bhai", "Cousin", "मामा’s son"]
+    ]
+  },
+  {
     id: "aji", hi: "आजी से बात", en: "Talking to Aji", kind: "phrase",
     items: [
       ["आजी, आप कैसी हैं?", "Aji, aap kaisi hain?", "Aji, how are you?"],
@@ -68,6 +86,17 @@ const SECTIONS = [
       ["तेरह", "terah", "Thirteen · १३"], ["चौदह", "chaudah", "Fourteen · १४"], ["पंद्रह", "pandrah", "Fifteen · १५"],
       ["सोलह", "solah", "Sixteen · १६"], ["सत्रह", "satrah", "Seventeen · १७"], ["अठारह", "athaarah", "Eighteen · १८"],
       ["उन्नीस", "unnees", "Nineteen · १९"], ["बीस", "bees", "Twenty · २०"]
+    ]
+  },
+  {
+    id: "numbers-2", series: "numbers", level: 2, hi: "गिनती २", en: "Numbers 2", kind: "word",
+    items: [
+      ["इक्कीस", "ikkees", "Twenty-one · २१"], ["पच्चीस", "pachchees", "Twenty-five · २५"],
+      ["तीस", "tees", "Thirty · ३०"], ["चालीस", "chaalees", "Forty · ४०"],
+      ["पचास", "pachaas", "Fifty · ५०"], ["साठ", "saath", "Sixty · ६०"],
+      ["सत्तर", "sattar", "Seventy · ७०"], ["अस्सी", "assi", "Eighty · ८०"],
+      ["नब्बे", "nabbe", "Ninety · ९०"], ["सौ", "sau", "Hundred · १००"],
+      ["हज़ार", "hazaar", "Thousand · १०००"], ["लाख", "laakh", "Hundred thousand · १,००,०००", "written 1,00,000 in India"]
     ]
   },
   {
@@ -234,6 +263,24 @@ const SECTIONS = [
     ]
   },
   {
+    // Level 2 follows his grammar notes: था/थी for how things were (where he
+    // slipped when typing), then "was doing", "used to" and "has done".
+    id: "past-2", series: "past", level: 2, hi: "भूतकाल २", en: "Past tense 2", kind: "phrase",
+    items: [
+      ["बहुत भीड़ थी", "bahut bheed thi", "It was very crowded", "थी because भीड़ is feminine"],
+      ["सीमा खुश थी", "Seema khush thi", "Seema was happy", "खुश never changes; थी shows Seema is a woman"],
+      ["मौसम अच्छा था", "mausam accha tha", "The weather was good", "मौसम is masculine"],
+      ["बच्चे घर पर थे", "bachche ghar par the", "The children were at home", "थे for plurals"],
+      ["बुआ आईं", "bua aayin", "Bua came", "आईं, plural for respect"],
+      ["वे देर से घर पहुँचे", "ve der se ghar pahunche", "They got home late", "the subject is वे, never उनसे"],
+      ["वह खाना खा रहा था", "voh khaana kha raha tha", "He was eating", "रहा था = was …ing"],
+      ["मैं फ़ोन पर बात कर रही थी", "main phone par baat kar rahi thi", "I was on the phone", "said by a woman; a man says रहा था"],
+      ["मैं रोज़ क्रिकेट खेलता था", "main roz cricket khelta tha", "I used to play cricket every day", "said by a man; -ता था = used to"],
+      ["वह दिल्ली गई है", "voh Dilli gayi hai", "She has gone to Delhi", "गई है = has gone"],
+      ["मैंने यह फ़िल्म देखी है", "maine yeh film dekhi hai", "I have seen this film", "देखी because फ़िल्म is feminine"]
+    ]
+  },
+  {
     id: "future", hi: "भविष्य काल", en: "Future tense", kind: "phrase",
     items: [
       ["मैं कल आऊँगा", "main kal aaoonga", "I’ll come tomorrow", "said by a man; a woman says आऊँगी"],
@@ -248,6 +295,21 @@ const SECTIONS = [
       ["शायद मैं देर से पहुँचूँगा", "shaayad main der se pahunchoonga", "I’ll probably be late", "said by a man"],
       ["कल मिलेंगे", "kal milenge", "See you tomorrow"],
       ["मैं निकलने वाला हूँ", "main nikalne waala hoon", "I’m about to leave", "said by a man; वाला = about to"]
+    ]
+  },
+  {
+    // His notes flag लेकिन used where there's no contrast, so each line shows
+    // what its linking word is for.
+    id: "connectors", hi: "जोड़ने वाले शब्द", en: "Linking words", kind: "phrase",
+    items: [
+      ["उसने सब्ज़ी खरीदी और घर गई", "usne sabzi khareedi aur ghar gayi", "She bought vegetables and went home", "two things that happened: और"],
+      ["मुझे चाय पसंद है, लेकिन कॉफ़ी नहीं", "mujhe chai pasand hai, lekin coffee nahin", "I like tea, but not coffee", "लेकिन only for a contrast"],
+      ["मैं देर से आया क्योंकि बहुत भीड़ थी", "main der se aaya kyonki bahut bheed thi", "I was late because it was very crowded", "said by a man; क्योंकि = because"],
+      ["मैं थका था, इसलिए सो गया", "main thaka tha, isliye so gaya", "I was tired, so I went to sleep", "said by a man; इसलिए = so"],
+      ["पहले खाना खाओ, फिर पढ़ो", "pehle khaana khaao, phir padho", "Eat first, then study", "फिर = then"],
+      ["चाय या कॉफ़ी?", "chai ya coffee?", "Tea or coffee?"],
+      ["अगर बारिश होगी, तो हम घर पर रहेंगे", "agar baarish hogi, to hum ghar par rahenge", "If it rains, we’ll stay at home", "अगर … तो = if … then"],
+      ["जब मैं छोटा था, मैं बहुत खेलता था", "jab main chhota tha, main bahut khelta tha", "When I was little, I played a lot", "said by a man; जब = when"]
     ]
   },
   {

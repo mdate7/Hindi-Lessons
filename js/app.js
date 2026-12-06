@@ -420,6 +420,8 @@ const App = {
     if (Speech.supported) { try { speechSynthesis.addEventListener("voiceschanged", () => { if (this.route().name === "settings") this.render(true); }); } catch (e) { /* ignore */ } }
     // Sections Mihir has published, from the copy on the phone first, then fresh.
     LiveSections.loadCached();
+    // Words Rohan already knows from his other lessons, added once (no snacks).
+    Prior.apply();
     this.render();
     await Sync.init();
     if (Sync.user) {

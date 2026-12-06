@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -397,6 +397,46 @@ test("listen: two speakers get different pitches; the podcast question is asked 
   assert.strictEqual(Listen.pendingQuestion(), "podcasts");
   Store.state.answers = { podcasts: { option: "no", t: 1 } };
   assert.strictEqual(Listen.pendingQuestion(), null);
+});
+
+test("prior learning: his audit's words are added once, known and learning, with no snacks", () => {
+  Store.load(); // no localStorage in the tests, so this is a fresh start
+  const batch = PRIOR_LEARNING[0];
+  // A word he has already met in the app stays exactly as it was.
+  const met = DICTIONARY.find((d) => d.hi === batch.known[0][0]) || { hi: batch.known[0][0], rom: "x", en: "x" };
+  Store.markLearning(met);
+  const before = JSON.stringify(Store.rec(met.hi));
+  const added = Prior.apply();
+  assert.strictEqual(added, batch.known.length + batch.learning.length - 1);
+  assert.strictEqual(JSON.stringify(Store.rec(met.hi)), before);
+  assert.strictEqual(Store.status(batch.known[5][0]), "known");
+  assert.strictEqual(Store.status(batch.learning[0][0]), "learning");
+  // Settling words are spread over a few days, not all due today.
+  const dueToday = batch.learning.filter((l) => Store.rec(l[0]).due <= Date.now()).length;
+  assert.ok(dueToday < batch.learning.length / 2, "learning words are spread out");
+  // Nothing paid, even though it crossed many bhajiya milestones and completed sections.
+  const msgs = Rewards.check();
+  assert.deepStrictEqual(plain(msgs), []);
+  assert.strictEqual(Rewards.totalEarned(), 0);
+  // Learning one more word in the app still pays as normal later on.
+  const toGo = 10 - (Store.counts().words + Store.counts().phrases) % 10;
+  DICTIONARY.filter((d) => !Store.rec(d.hi)).slice(0, toGo).forEach((d) => Store.markKnown(d));
+  Rewards.check();
+  assert.strictEqual(Rewards.balance("bhajiya"), 1);
+  // Running again (or on another phone after sync) adds nothing.
+  assert.strictEqual(Prior.apply(), 0);
+  const other = Object.assign(Store.blank(), { imports: {} });
+  const merged = Store.merge(other, Store.state);
+  assert.ok(merged.imports[batch.id], "the import flag syncs");
+});
+
+test("prior learning: every line is complete and in Devanagari, none repeated", () => {
+  const seen = new Set();
+  for (const b of PRIOR_LEARNING) for (const l of [...b.known, ...b.learning]) {
+    assert.ok(Script.isHindi(l[0]) && l[1] && l[2], "incomplete: " + l[0]);
+    assert.ok(!seen.has(l[0]), "repeated: " + l[0]);
+    seen.add(l[0]);
+  }
 });
 
 console.log(`\n${passed} tests passed`);
