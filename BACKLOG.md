@@ -17,6 +17,7 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Spaced-repetition review and "Quiz my words"
 - [x] Optional Supabase sign-in and sync
 - [ ] Hand-check every word and phrase in `js/data.js` with someone fluent (Mum, Dad or Aji?)
+- [x] Listen and Speak switches, so Rohan can practise somewhere busy (his feedback, 7 Dec)
 
 ## Phase 2 — Motivation and feedback
 

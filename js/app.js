@@ -35,6 +35,7 @@ const App = {
     if (r.name === "home" && !Store.state.welcomed) { location.replace("#welcome"); return; }
     const welcome = r.name === "welcome" || r.name === "birthday";
     document.body.classList.toggle("is-welcome", welcome);
+    document.body.classList.toggle("listen-off", !Sound.listen());
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
     if (welcome) Welcome.wire();
     const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", listen: "news", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
@@ -184,6 +185,12 @@ const App = {
       case "wotd-reveal": Views.wotdOpen = true; Store.state.wotd.revealed = true; Store.save(); this.render(true); break;
       case "wotd-save": { const w = Store.state.wotd; Store.markLearning(Object.assign({ kind: "word", src: "wotd" }, Wotd.item(w))); UI.toast("Saved to My words"); this.render(true); break; }
       case "admin-word-added": Admin.markWordAdded(el.dataset.id).then(() => this.render(true)).catch((e) => UI.toast(e.message)); break;
+      case "sound-listen": Sound.set("listen", !Sound.listen()); this.render(true); break;
+      case "sound-speak": Sound.set("speak", !Sound.speak()); this.render(true); break;
+      case "sound-on": Sound.set("listen", true); Sound.set("speak", true); UI.toast("Sound on"); this.render(true); break;
+      case "sound-tip-ok": Store.setSetting("soundTip", true); this.render(true); break;
+      case "set-listen": Sound.set("listen", el.checked); this.render(true); break;
+      case "set-speak": Sound.set("speak", el.checked); this.render(true); break;
       case "set-roman": Store.setSetting("roman", el.checked); break;
       case "set-rate": Store.setSetting("rate", Number(el.value)); Speech.say("नमस्ते"); break;
       case "set-theme": Store.setSetting("theme", el.value); this.applyTheme(); break;

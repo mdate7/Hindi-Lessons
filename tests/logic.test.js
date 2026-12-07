@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -437,6 +437,50 @@ test("prior learning: every line is complete and in Devanagari, none repeated", 
     assert.ok(!seen.has(l[0]), "repeated: " + l[0]);
     seen.add(l[0]);
   }
+});
+
+test("sound switches: on by default, and older saves without them get them on", () => {
+  Store.load();
+  assert.strictEqual(Store.state.settings.listen, true);
+  assert.strictEqual(Store.state.settings.speak, true);
+  assert.strictEqual(Store.state.settings.soundTip, false);
+  const saved = { v: 1, name: "Rohan", settings: { roman: true, rate: 0.85, theme: "system", t: 5 }, words: {} };
+  ctx.localStorage = { getItem: () => JSON.stringify(saved), setItem: () => {} };
+  try {
+    Store.load();
+    assert.strictEqual(Store.state.settings.listen, true);
+    assert.strictEqual(Store.state.settings.speak, true);
+    assert.strictEqual(Store.state.settings.roman, true, "keeps his other settings");
+  } finally { delete ctx.localStorage; Store.load(); }
+});
+
+test("sound switches: with Listen off nothing plays, and a chained episode stops rather than racing on", () => {
+  Store.load();
+  let ended = 0;
+  Store.state.settings.listen = false;
+  assert.ok(Speech.muted());
+  Speech.speak("नमस्ते", { onend: () => ended++ });
+  assert.strictEqual(ended, 0, "onend isn't called, so the next line doesn't start");
+  Store.state.settings.listen = true;
+  assert.ok(!Speech.muted());
+  const html = Sound.switches();
+  assert.ok(html.includes('data-act="sound-listen" aria-pressed="true"'));
+  Store.state.settings.speak = false;
+  assert.ok(Sound.switches().includes('data-act="sound-speak" aria-pressed="false"'));
+  Store.load();
+});
+
+test("sound switches: turning Listen off mid-quiz makes the listening questions still to come reading ones", () => {
+  const it = (hi) => ({ hi, rom: hi, en: hi, kind: "word" });
+  Quiz.q = { qs: [{ it: it("एक"), mode: "listen" }, { it: it("दो"), mode: "listen" }, { it: it("तीन"), mode: "eh" }, { it: it("चार"), mode: "listen" }], n: 1, picked: null, done: false };
+  Quiz.readingOnly();
+  assert.deepStrictEqual(plain(Quiz.q.qs.map((c) => c.mode)), ["listen", "he", "eh", "he"], "already answered stays; the rest switch");
+  assert.ok(Quiz.q.qs[1].quiet && Quiz.q.qs[3].quiet && !Quiz.q.qs[2].quiet);
+  Quiz.q = { qs: [{ it: it("एक"), mode: "listen" }, { it: it("दो"), mode: "listen" }], n: 0, picked: 2, done: false };
+  Quiz.readingOnly();
+  assert.strictEqual(Quiz.q.qs[0].mode, "listen", "a question he's already answered isn't changed under him");
+  assert.strictEqual(Quiz.q.qs[1].mode, "he");
+  Quiz.q = null;
 });
 
 console.log(`\n${passed} tests passed`);

@@ -46,11 +46,12 @@ const Views = {
       return `<a class="tile" href="#section/${s.id}"><span class="tile-hi" lang="hi">${UI.esc(s.hi)}</span><span class="tile-en">${UI.esc(s.en)}${lvl}</span><span class="tile-sub">${sub}</span></a>`;
     };
     return `<header class="hero">
-        <div class="hero-top"><p class="hero-day">${day} · no rush, pick anything</p><a href="#settings" class="icon-btn" aria-label="Settings">${UI.icon("cog")}</a></div>
+        <div class="hero-top"><p class="hero-day">${day} · no rush, pick anything</p><div class="hero-actions">${Sound.switches()}<a href="#settings" class="icon-btn" aria-label="Settings">${UI.icon("cog")}</a></div></div>
         <h1><span lang="hi">नमस्ते</span>, ${UI.esc(Store.state.name)}</h1>
         ${this.kolam()}
       </header>
       <section class="screen">
+        ${Sound.notes()}
         <div class="panel panel--teal">${review}</div>
         ${this.wotdCard()}
         <p class="progress-line"><b>${c.words}</b> ${c.words === 1 ? "word" : "words"} · <b>${c.phrases}</b> ${c.phrases === 1 ? "phrase" : "phrases"} known · practised <b>${Store.daysThisMonth()}</b> ${Store.daysThisMonth() === 1 ? "day" : "days"} this month</p>
@@ -124,7 +125,8 @@ const Views = {
     }
     const st = s.script ? null : Store.status(it.hi);
     return `<section class="screen screen--learn">
-      <div class="topbar"><a href="#section/${s.id}" class="link-back">${UI.icon("back")} ${UI.esc(s.en)}</a><span class="muted">Card ${L.idx + 1} of ${items.length}</span></div>
+      <div class="topbar"><a href="#section/${s.id}" class="link-back">${UI.icon("back")} ${UI.esc(s.en)}</a><div class="topbar-end"><span class="muted">${L.idx + 1}/${items.length}</span>${Sound.switches()}</div></div>
+      ${Sound.notes()}
       <div class="bar"><i style="width:${((L.idx + 1) / items.length) * 100}%"></i></div>
       <div class="card card--learn">
         <div class="card-hi ${it.hi.length > 8 ? "card-hi--long" : ""}" lang="hi">${UI.esc(it.hi)}</div>
@@ -274,6 +276,9 @@ const Views = {
       <div class="panel stack">
         <label class="switch"><input type="checkbox" data-act="set-roman" ${S.roman ? "checked" : ""}> Always show romanisation</label>
         <p class="muted small">Off by default, so you read the script. You can always tap a word to check it.</p>
+        <label class="switch"><input type="checkbox" data-act="set-listen" ${Sound.listen() ? "checked" : ""}> Listen: play Hindi audio</label>
+        <label class="switch"><input type="checkbox" data-act="set-speak" ${Sound.speak() ? "checked" : ""}> Speak: reply out loud in Talk</label>
+        <p class="muted small">Turn these off to practise somewhere busy. They’re also the headphones and microphone buttons at the top of Home, cards, quizzes and Talk.</p>
         <label>Speaking speed<select data-act="set-rate"><option value="0.7" ${S.rate <= 0.7 ? "selected" : ""}>Slow</option><option value="0.85" ${S.rate > 0.7 && S.rate < 1 ? "selected" : ""}>Relaxed</option><option value="1" ${S.rate >= 1 ? "selected" : ""}>Normal</option></select></label>
         <p class="muted small">${voice}</p>
         <label>Theme<select data-act="set-theme"><option value="system" ${S.theme === "system" ? "selected" : ""}>Match my phone</option><option value="light" ${S.theme === "light" ? "selected" : ""}>Light</option><option value="dark" ${S.theme === "dark" ? "selected" : ""}>Dark</option></select></label>
@@ -670,15 +675,17 @@ const Views = {
       return `<div class="list-row">${UI.hi(it.hi, "list-hi")}<span class="list-mid">${UI.esc(it.en)}${it.note ? ` <small class="muted">(${UI.esc(it.note)})</small>` : ""}<br><small class="muted">${UI.esc(it.rom)}</small></span>${right}</div>`;
     }).join("");
     return `<section class="screen">
-      <div class="topbar"><a href="#listen" class="link-back">${UI.icon("back")} Listen</a><span class="muted small">${p.known} of ${p.total} known</span></div>
+      <div class="topbar"><a href="#listen" class="link-back">${UI.icon("back")} Listen</a><div class="topbar-end"><span class="muted small">${p.known}/${p.total} known</span>${Sound.switches()}</div></div>
+      ${Sound.notes()}
       <h1 class="page-title" lang="hi">${UI.esc(ep.title_hi)}</h1>
       <p class="muted">${UI.esc(ep.title_en)}</p>
-      <div class="player">
+      ${!Sound.listen() ? `<div class="panel stack"><p>Listen is off, so this won’t play. You can still read it below, with English if you like.</p><button type="button" class="btn btn--ghost" data-act="sound-listen">Turn Listen on</button></div>
+      <div class="player"><label class="switch"><input type="checkbox" data-act="episode-english" ${P.english ? "checked" : ""}> English</label></div>` : `<div class="player">
         <button type="button" class="btn btn--big" data-act="${playingHere ? "episode-stop" : "episode-play"}">${playingHere ? "Pause" : `${UI.icon("speaker")} Play`}</button>
         <label class="switch"><input type="checkbox" data-act="episode-slow" ${P.slow ? "checked" : ""}> Slow</label>
         <label class="switch"><input type="checkbox" data-act="episode-english" ${P.english ? "checked" : ""}> English</label>
-      </div>
-      ${Speech.hasHindiVoice() ? "" : `<p class="muted small">No Hindi voice found on this phone, so it may sound odd. Settings explains how to add one.</p>`}
+      </div>`}
+      ${!Sound.listen() || Speech.hasHindiVoice() ? "" : `<p class="muted small">No Hindi voice found on this phone, so it may sound odd. Settings explains how to add one.</p>`}
       <div class="ep">${lines}</div>
       <p class="muted small">Tap a name to play from that line. Tap any word to check it.</p>
       <div class="h-row"><h2 class="h-section">Words</h2>${unsaved ? `<button type="button" class="btn btn--sm" data-act="episode-save-all" data-id="${UI.esc(ep.id)}">Save all ${unsaved}</button>` : ""}</div>
@@ -756,7 +763,8 @@ const Views = {
       </section>`;
     }
     return `<section class="screen screen--chat">
-      <div class="topbar"><a href="#talk" class="link-back">${UI.icon("back")} Talk</a><button type="button" class="btn btn--sm btn--ghost" data-act="talk-finish" ${S.mine ? "" : "disabled"}>Finish</button></div>
+      <div class="topbar"><a href="#talk" class="link-back">${UI.icon("back")} Talk</a><div class="topbar-end">${Sound.switches()}<button type="button" class="btn btn--sm btn--ghost" data-act="talk-finish" ${S.mine ? "" : "disabled"}>Finish</button></div></div>
+      ${Sound.notes()}
       <h1 class="page-title">${UI.esc(sc.title)}</h1>
       <p class="muted small">${UI.esc(sc.setup)}</p>
       <div class="chat">${bubbles}${S.busy ? `<div class="bubble bubble--them bubble--typing" aria-label="${UI.esc(sc.partner)} is replying"><span></span><span></span><span></span></div>` : ""}</div>
@@ -764,8 +772,8 @@ const Views = {
       ${S.hint ? `<button type="button" class="hint" data-act="talk-use-hint"><span class="muted small">You could say:</span><span lang="hi" class="hint-hi">${UI.esc(S.hint.hi)}</span><span class="small">${UI.esc(S.hint.rom)} · ${UI.esc(S.hint.en)}</span><span class="muted small">Tap to use it</span></button>` : ""}
       <form id="chat-form" class="chat-input">
         <label class="sr" for="chat-text">Your reply</label>
-        <input id="chat-text" autocomplete="off" placeholder="Reply in Hindi (or English letters)" value="${UI.esc(this.talk.draft)}" ${S.busy ? "disabled" : ""}>
-        ${Voice.supported() ? `<button type="button" class="icon-btn icon-btn--box" data-act="talk-voice" aria-label="Say it instead" ${S.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
+        <input id="chat-text" autocomplete="off" placeholder="${Sound.speak() ? "Reply in Hindi (or English letters)" : "Type in Hindi or English letters"}" value="${UI.esc(this.talk.draft)}" ${S.busy ? "disabled" : ""}>
+        ${Voice.supported() && Sound.speak() ? `<button type="button" class="icon-btn icon-btn--box" data-act="talk-voice" aria-label="Say it instead" ${S.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
         <button type="submit" class="icon-btn icon-btn--send" aria-label="Send" ${S.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
       </form>
       <button type="button" class="btn btn--quiet" data-act="talk-hint" ${S.busy ? "disabled" : ""}>Stuck? Get a hint</button>

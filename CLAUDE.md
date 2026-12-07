@@ -28,7 +28,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/data.js` | `SECTIONS`: every lesson's words and phrases (`kind: word, phrase or letter`) |
 | `js/wordbank.js` | `WORD_BANK`: ~300 everyday words by topic, added to `DICTIONARY` (skipping anything a section teaches) |
 | `js/script-help.js` | `Script.breakdown(text)` splits Devanagari into letters and sounds for script help |
-| `js/speech.js` | `Speech.say(text, slow)` uses the phone's Hindi voice |
+| `js/speech.js` | `Speech.say(text, slow)` uses the phone's Hindi voice. `Sound`: Rohan's Listen and Speak switches (see below) |
 | `js/store.js` | `Store`: local-first state and spaced repetition (Leitner boxes) |
 | `js/sync.js` | `Sync`: optional Supabase email sign-in and state sync |
 | `js/ui.js` | `UI`: escaping, the script-help sheet, toasts, small render helpers |
@@ -85,6 +85,13 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - The News tab has **Read** (articles, `#news`) and **Listen** (`#listen`). An episode is a 10–24 line two-person chat the tutor writes on a topic Rohan picks, weaving in words he's learning. The phone's Hindi voice reads it line by line (`Speech.speak` with a different pitch per speaker), highlighting the current line. Tapping a speaker's name plays from that line; there are Slow and English toggles.
 - Episodes live in `Store.state.episodes` (newest 30, merged by id like articles). Knowing every word from an episode (5+) pays a mango, once.
 - `QUESTIONS` in `js/listen.js` are one-time questions from Mihir, shown on the Listen screen to a signed-in Rohan until answered. Answers are saved in `Store.state.answers` (so they're asked once across phones), sent as a `requests` row of `kind = 'survey'` (emailed via `notify`), and listed under "Rohan's answers" in the admin screen. Add a new key to ask something else.
+
+## Sound switches
+
+- Two round switches, **Listen** (headphones) and **Speak** (microphone), sit in the top bar of Home, learn cards, quizzes, Talk chats and listening episodes (`Sound.switches()`), and in Settings. Saved as `settings.listen` / `settings.speak`. They're separate because on the tube with headphones in, Rohan can listen but can't talk.
+- **Listen off:** `Speech.speak` plays nothing (one check, in `Speech.muted()`), every `[data-say]` button is hidden by the `listen-off` body class, new quizzes leave out listening questions, and a quiz in progress turns the ones still to come into reading questions (`Quiz.readingOnly`). Episodes show the transcript with a "Turn Listen on" button.
+- **Speak off:** Talk hides the microphone, so replies are typed.
+- `Sound.notes()` shows a one-off tip (`settings.soundTip`) and, when both are off, a "Quiet practice" reminder with a **Sound on** button. Any new screen with audio should include both.
 
 ## The AI tutor (Phase 3)
 
