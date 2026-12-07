@@ -377,3 +377,24 @@ body.is-welcome { padding-bottom: 0; }
 .draft-line input[name="hi"] { grid-column: 1 / -1; font: 700 20px var(--font-display); }
 .draft-wide { grid-column: 1 / -1; }
 .draft-state { margin: 0; }
+
+/* Sound switches (Listen / Speak). On = filled peacock; off = dashed outline
+   with a slash through the icon, so the state doesn't rely on colour alone. */
+.topbar-end, .hero-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.topbar { gap: 8px; }
+.quiet-note .btn, .sound-tip .btn { white-space: nowrap; flex: none; }
+.sound { display: flex; gap: 6px; }
+.sound-btn {
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface); color: var(--muted); border: 2px dashed var(--muted);
+}
+.sound-btn.is-on { background: var(--peacock); color: var(--peacock-ink); border: 2px solid var(--peacock); }
+[data-theme="dark"] .sound-btn.is-on { border-color: var(--peacock-soft); }
+.sound-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-tip { background: var(--text); color: var(--bg); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sound-tip p { margin: 0; line-height: 1.4; }
+.quiet-note { background: var(--peacock); color: var(--peacock-ink); border-radius: var(--r-md); padding: 8px 8px 8px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+.q-quiet { font-size: 13px; margin-top: 8px; }
+/* Listen off: hide every "Hear it" button rather than leave ones that do nothing. */
+body.listen-off [data-say], body.listen-off [data-say-slow] { display: none !important; }

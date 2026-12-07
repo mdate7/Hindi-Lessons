@@ -17,7 +17,10 @@ const Store = {
     return {
       v: 1,
       name: "Rohan",
-      settings: { roman: false, rate: 0.85, theme: "system", t: 0 },
+      // listen/speak are Rohan's sound switches, for practising somewhere busy
+      // (the tube): Listen off = no audio; Speak off = no microphone.
+      // soundTip records that he's seen the one-off tip explaining them.
+      settings: { roman: false, rate: 0.85, theme: "system", listen: true, speak: true, soundTip: false, t: 0 },
       words: {},
       days: [],
       // Snacks (Phase 2). Earned counters only ever go up; milestones record

@@ -13,7 +13,7 @@ const Quiz = {
   // items: dictionary items or store records. opts: {title, max, ordered, back}
   start(items, opts) {
     const pool = opts.ordered ? items.slice(0, opts.max || 8) : this.shuffle(items.slice()).slice(0, opts.max || 8);
-    const canListen = Speech.supported && Speech.hasHindiVoice();
+    const canListen = Speech.supported && Speech.hasHindiVoice() && Sound.listen();
     const qs = pool.map((it) => {
       let mode;
       if (it.kind === "letter") mode = "letter";
@@ -27,6 +27,17 @@ const Quiz = {
     this.q = { title: opts.title, back: opts.back || "#home", qs, n: 0, score: 0, picked: null, missed: [], done: false };
     location.hash = "#quiz";
     App.render();
+  },
+
+  // Listen was switched off mid-quiz: listening questions still to come
+  // become "what does this mean?" so the word is still practised, just read.
+  readingOnly() {
+    const q = this.q;
+    if (!q || q.done) return;
+    q.qs.forEach((c, i) => {
+      const pending = i > q.n || (i === q.n && q.picked === null);
+      if (pending && c.mode === "listen") { c.mode = "he"; c.quiet = true; }
+    });
   },
 
   // Three wrong answers of the same kind, preferring ones from the same set so
@@ -73,9 +84,10 @@ const Quiz = {
         <button type="button" class="btn btn--wide" data-act="quiz-next">${q.n < q.qs.length - 1 ? "Next" : "See how it went"}</button>
       </div>`;
     return `<section class="screen">
-      <div class="topbar"><a href="${UI.esc(q.back)}" class="link-back">${UI.icon("back")} ${UI.esc(q.title)}</a><span class="muted">${q.n + 1} of ${q.qs.length}</span></div>
+      <div class="topbar"><a href="${UI.esc(q.back)}" class="link-back">${UI.icon("back")} ${UI.esc(q.title)}</a><div class="topbar-end"><span class="muted">${q.n + 1} of ${q.qs.length}</span>${Sound.switches()}</div></div>
+      ${Sound.notes()}
       <div class="bar"><i style="width:${(q.n / q.qs.length) * 100}%"></i></div>
-      <div class="card card--q"><p class="muted">${ask}</p>${prompt}</div>
+      <div class="card card--q"><p class="muted">${ask}</p>${prompt}${c.quiet ? `<p class="muted q-quiet">Reading version, because Listen is off</p>` : ""}</div>
       <div class="opts">${opts}</div>
       ${fb}
     </section>`;

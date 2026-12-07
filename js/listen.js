@@ -91,6 +91,8 @@ const Listen = {
 
   // Plays from line i to the end, calling onLine as each line starts.
   play(ep, i, onLine) {
+    // Listen switched off: don't start a player that would sit silently on "Pause".
+    if (Speech.muted()) { UI.toast("Listen is off. Turn it on to play this."); return; }
     const P = this.player;
     P.id = ep.id; P.playing = true;
     const step = (k) => {
