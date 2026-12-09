@@ -4,6 +4,11 @@
 
 const STATUS_LABELS = { new: "Sent to Mihir", planned: "Planned", in_progress: "In progress", shipped: "Shipped", not_now: "Not for now" };
 
+// How Mihir sorts Rohan's requests on the admin screen: ones he can act on
+// straight away, ones that need a chat about the solution first, and messages
+// that aren't asking for anything (a thank-you sent through the request form).
+const TRIAGE_LABELS = { ready: "Ready to go", discuss: "Needs a chat", note: "Just a note" };
+
 const Ideas = {
   mine: null,
 
@@ -78,6 +83,37 @@ const Admin = {
     if (w) w.status = "shipped";
   },
 
+  // Mihir's choice if he's made one, otherwise a guess: section requests are
+  // content the tutor can draft, so ready; features need a design chat; a
+  // message that thanks or comments without asking for anything is a note.
+  triage(r) {
+    if (TRIAGE_LABELS[r.triage]) return r.triage;
+    return this.guess(r);
+  },
+
+  guess(r) {
+    const body = String(r.body || "");
+    const asks = /\b(please|can|could|would|want|wanna|add|more|next level|level \d|need|how about|make|let me|section on|words? for|teach|help me|like to)\b|\?/i.test(body);
+    const chat = /\b(thanks?|thank you|cheers|great|love|nice|perfect|works( very)? well|didn['’]?t mean|sorry|ignore)\b/i.test(body);
+    if (chat && !asks) return "note";
+    return r.kind === "section" ? "ready" : "discuss";
+  },
+
+  // Finished requests (shipped or not for now) leave the three working lists.
+  done(r) { return r.status === "shipped" || r.status === "not_now"; },
+
+  async setTriage(id, triage) {
+    const r = (this.requests || []).find((x) => x.id === id);
+    if (!r || !TRIAGE_LABELS[triage]) return;
+    const before = r.triage;
+    r.triage = triage;
+    const { error } = await Sync.client.from("requests").update({ triage }).eq("id", id);
+    if (error) {
+      r.triage = before;
+      throw new Error(/triage/.test(error.message) ? "Run the request-triage migration first (supabase db push)." : "Couldn’t move that.");
+    }
+  },
+
   async saveRequest(id, status, reply) {
     const patch = { status, reply: reply.trim() ? reply.trim().slice(0, 500) : null, updated_at: new Date().toISOString() };
     const { error } = await Sync.client.from("requests").update(patch).eq("id", id);
@@ -149,7 +185,9 @@ const Drafts = {
 
   // Draft every open section request that hasn't got one yet, one at a time.
   async autoDraft(onChange) {
-    const open = (Admin.requests || []).filter((r) => r.kind === "section" && !["shipped", "not_now"].includes(r.status)
+    // Only requests marked "Ready to go": a note or something that needs a
+    // chat first would just get a draft nobody wants (and spend tutor calls).
+    const open = (Admin.requests || []).filter((r) => r.kind === "section" && !Admin.done(r) && Admin.triage(r) === "ready"
       && !this.forRequest(r.id) && !this.tried.has(r.id));
     for (const r of open) {
       this.tried.add(r.id);
