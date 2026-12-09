@@ -483,4 +483,17 @@ test("sound switches: turning Listen off mid-quiz makes the listening questions 
   Quiz.q = null;
 });
 
+test("quiz: wrong answers look like the right one, so a sentence isn't the only sentence", () => {
+  const it = { hi: "वह बाज़ार से आई", rom: "vah baazaar se aayi", en: "She came from the market", kind: "phrase" };
+  const pool = [it, ...DICTIONARY.filter((d) => ["चाचा", "दस", "पचास"].includes(d.hi))];
+  for (let k = 0; k < 50; k++) {
+    const opts = Quiz.options(it, pool);
+    assert.strictEqual(opts.length, 4);
+    assert.ok(opts.every((o) => Quiz.words(o.hi) >= 3), "single-word distractor next to a sentence");
+    assert.strictEqual(new Set(opts.map((o) => o.en)).size, 4, "two options mean the same thing");
+  }
+  const word = DICTIONARY.find((d) => d.hi === "चाचा");
+  for (let k = 0; k < 50; k++) assert.ok(Quiz.options(word, ITEMS.filter((i) => i.section === "family")).every((o) => Quiz.words(o.hi) === 1));
+});
+
 console.log(`\n${passed} tests passed`);
