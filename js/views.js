@@ -412,6 +412,9 @@ const Views = {
     </section>`;
   },
 
+  // Which list of requests Mihir is looking at on the admin screen.
+  reqFilter: "ready",
+
   admin(draftId) {
     if (!Sync.isAdmin) return `<section class="screen"><div class="topbar"><a href="#settings" class="link-back">${UI.icon("back")} Settings</a></div><div class="panel"><p>This screen is for Mihir.</p></div></section>`;
     if (!Admin.requests) {
@@ -430,14 +433,25 @@ const Views = {
     const owedHtml = owed.length ? owed.map((r) => `<div class="prize"><div class="prize-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">claimed ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div><button type="button" class="btn btn--sm" data-act="admin-fulfil" data-id="${UI.esc(r.id)}">Mark done</button></div>`).join("")
       : `<p class="muted">Nothing owed right now.</p>`;
     const opts = (cur) => Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${UI.esc(v)}</option>`).join("");
-    const reqHtml = (Admin.requests || []).map((r) => `
+    const all = Admin.requests || [];
+    const bucket = (r) => (Admin.done(r) ? "done" : Admin.triage(r));
+    const tabs = Object.assign({}, TRIAGE_LABELS, { done: "Done" });
+    const count = (k) => all.filter((r) => bucket(r) === k).length;
+    const f = this.reqFilter in tabs ? this.reqFilter : "ready";
+    const chips = `<div class="chips">${Object.entries(tabs).map(([k, v]) =>
+      `<button type="button" class="chip ${f === k ? "is-on" : ""}" data-act="req-filter" data-f="${k}">${UI.esc(v)} ${count(k)}</button>`).join("")}</div>`;
+    const empty = { ready: "Nothing ready to build.", discuss: "Nothing waiting for a chat.", note: "No notes.", done: "Nothing finished yet." }[f];
+    const moveTo = (r) => `<div class="chips req-move"><small class="muted">Move to</small>${Object.entries(TRIAGE_LABELS).map(([k, v]) =>
+      `<button type="button" class="chip ${Admin.triage(r) === k ? "is-on" : ""}" data-act="req-triage" data-id="${UI.esc(r.id)}" data-t="${k}" aria-pressed="${Admin.triage(r) === k}">${UI.esc(v)}</button>`).join("")}</div>`;
+    const reqHtml = chips + (all.filter((r) => bucket(r) === f).map((r) => `
       <form class="panel stack admin-req" data-id="${UI.esc(r.id)}">
         <p><b>${UI.esc(r.body)}</b><br><small class="muted">${r.kind === "section" ? "Section" : "Feature"} · wants it ${Number(r.votes) || 1}/5 · ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></p>
-        ${r.kind === "section" ? this.draftLine(r) : ""}
+        ${f === "done" ? "" : moveTo(r)}
+        ${r.kind === "section" && bucket(r) === "ready" ? this.draftLine(r) : ""}
         <label>Status<select name="status">${opts(r.status)}</select></label>
         <label>Reply to Rohan<input name="reply" maxlength="500" value="${UI.esc(r.reply || "")}"></label>
         <button class="btn btn--sm btn--ghost" type="submit">Save</button>
-      </form>`).join("") || `<p class="muted">No requests yet.</p>`;
+      </form>`).join("") || `<p class="muted">${empty}</p>`);
     return `<section class="screen">
       <div class="topbar"><a href="#settings" class="link-back">${UI.icon("back")} Settings</a></div>
       <h1 class="page-title">Mihir’s admin</h1>

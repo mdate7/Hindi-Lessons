@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -494,6 +494,16 @@ test("quiz: wrong answers look like the right one, so a sentence isn't the only 
   }
   const word = DICTIONARY.find((d) => d.hi === "चाचा");
   for (let k = 0; k < 50; k++) assert.ok(Quiz.options(word, ITEMS.filter((i) => i.section === "family")).every((o) => Quiz.words(o.hi) === 1));
+});
+
+test("admin triage: sections are ready, features need a chat, thank-yous are notes, and Mihir's choice wins", () => {
+  const g = (kind, body, triage) => Admin.triage({ kind, body, triage });
+  assert.strictEqual(g("section", "Next level of numbers, using numbers 1-100 In sentences for me to identify, translate and use"), "ready");
+  assert.strictEqual(g("section", "Great thank you - didn't mean to upgrade it to 2. That works very well"), "note");
+  assert.strictEqual(g("feature", "A dark mode would be nice, could you add it?"), "discuss");
+  assert.strictEqual(g("section", "Thanks! Could I have more food words?"), "ready");
+  assert.strictEqual(g("section", "Great thank you", "discuss"), "discuss");
+  assert.ok(Admin.done({ status: "shipped" }) && !Admin.done({ status: "planned" }));
 });
 
 console.log(`\n${passed} tests passed`);

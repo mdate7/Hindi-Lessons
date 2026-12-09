@@ -108,6 +108,8 @@ code { font-size: 14px; }
 .search input { border: 0; outline: 0; flex: 1; font: 16px var(--font-body); background: transparent; color: var(--text); min-height: 44px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 600 14px var(--font-body); min-height: 36px; padding: 0 14px; border-radius: 20px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.req-move { align-items: center; }
+.req-move small { margin-right: 2px; }
 .chip.is-on { background: var(--peacock); border-color: var(--peacock); color: var(--peacock-ink); }
 
 /* Learn cards and quizzes */

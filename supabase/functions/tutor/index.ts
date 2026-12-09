@@ -149,6 +149,11 @@ async function claude(kind: string, system: string, user: string, maxTokens: num
     throw new Error("The tutor is having a moment. Try again shortly.");
   }
   const data = await res.json();
+  // Hitting max_tokens cuts the JSON off halfway, so it can't be parsed.
+  if (data.stop_reason === "max_tokens") {
+    console.error("max_tokens", kind, maxTokens);
+    throw new Error("The tutor ran out of room. Try again.");
+  }
   // The JSON arrives as text in a content block; don't assume it's the first block.
   const block = (data.content || []).find((b: { type: string }) => b.type === "text");
   if (!block) throw new Error("The tutor didn’t answer. Try again.");
@@ -306,7 +311,7 @@ ${earlier.join("\n") || "(none)"}
 - items: 12 to 16 lines. Each: hi (Devanagari), rom (simple romanisation, no diacritics), en (short English meaning), note (gender for nouns; "said by a man"/"said by a woman" where the verb ending shows it; "polite" or "informal"; or anything handy; empty string if nothing).
 - Be accurate: Rohan learns from this. Use natural, everyday Hindi as families actually speak it. No duplicates within the section.
 - hi and en: a short section title in each language (en at most 3 words${level > 1 && series ? `; e.g. "${series} ${level}"` : ""}).
-Keep anything political or religious factual, balanced and respectful.`, 3000);
+Keep anything political or religious factual, balanced and respectful.`, 8000);
       return json(out);
     }
 

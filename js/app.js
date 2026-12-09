@@ -133,6 +133,12 @@ const App = {
         Quiz.start(Views.sectionItems(s), { title: s.en, max: 8, back: `#section/${s.id}` });
         break;
       }
+      case "req-filter": Views.reqFilter = el.dataset.f; this.render(true); break;
+      case "req-triage":
+        Admin.setTriage(el.dataset.id, el.dataset.t)
+          .then(() => { UI.toast(`Moved to “${TRIAGE_LABELS[el.dataset.t]}”`); this.render(true); })
+          .catch((e) => UI.toast(e.message));
+        break;
       case "draft-make": case "draft-redo": {
         const req = (Admin.requests || []).find((r) => r.id === el.dataset.id);
         if (!req) break;

@@ -46,6 +46,8 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] "Ask for the next level" on every section; harder levels are new sections sharing a `series`
 - [x] The tutor drafts a section for each section request; Mihir edits and publishes it from the admin screen, no code change
 - [ ] Mihir: run the `live_sections` migration and redeploy `tutor` (see PR #11)
+- [x] Sort requests on the admin screen into Ready to go / Needs a chat / Just a note; only ready section requests get auto-drafted
+- [ ] Mihir: run the `request_triage` migration and redeploy `tutor` (see the request-triage PR)
 - [ ] Mihir: run the word-requests migration and redeploy `tutor` (see PR #5)
 - [ ] Add the best looked-up words to the word bank every so often
 
