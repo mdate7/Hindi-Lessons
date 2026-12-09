@@ -40,15 +40,42 @@ const Quiz = {
     });
   },
 
-  // Three wrong answers of the same kind, preferring ones from the same set so
-  // they're plausible, topped up from the whole dictionary if the set is small.
+  // How many words a line has, ignoring punctuation.
+  words(s) { return String(s || "").replace(/[?।!.,]/g, " ").trim().split(/\s+/).filter(Boolean).length; },
+
+  // How different two lines look before you've read them: length in Hindi and
+  // English, and question vs statement. Distractors that look different give
+  // the answer away (a sentence among three single words), so lower is better.
+  shapeGap(a, b) {
+    const len = (n) => Math.min(n, 4);
+    return Math.abs(len(this.words(a.hi)) - len(this.words(b.hi)))
+      + 0.5 * Math.abs(len(this.words(a.en)) - len(this.words(b.en)))
+      + (/\?/.test(a.hi) !== /\?/.test(b.hi) ? 1.5 : 0);
+  },
+
+  // Three wrong answers that look like the right one, so Rohan has to read
+  // them. Same-shape lines from the same set come first; if the set hasn't got
+  // enough, look-alikes come from the dictionary and his own words. A little
+  // randomness keeps the same three from turning up every time.
   options(it, pool) {
-    const same = (x) => x.hi !== it.hi && x.en !== it.en && (x.kind === it.kind || (it.kind !== "letter" && x.kind !== "letter"));
-    let wrong = this.shuffle(pool.filter(same)).slice(0, 3);
-    if (wrong.length < 3) {
-      const extra = this.shuffle((it.kind === "letter" ? ITEMS : DICTIONARY).filter((x) => same(x) && !wrong.some((w) => w.hi === x.hi)));
-      wrong = wrong.concat(extra.slice(0, 3 - wrong.length));
+    const ok = (x) => x.hi !== it.hi && x.en !== it.en && (it.kind === "letter" ? x.kind === "letter" : x.kind !== "letter");
+    if (it.kind === "letter") {
+      let wrong = this.shuffle(pool.filter(ok)).slice(0, 3);
+      if (wrong.length < 3) wrong = wrong.concat(this.shuffle(ITEMS.filter((x) => ok(x) && !wrong.some((w) => w.hi === x.hi))).slice(0, 3 - wrong.length));
+      return this.shuffle([it, ...wrong]);
     }
+    const seen = new Set();
+    const cands = [];
+    const add = (list, outside) => list.forEach((x) => { if (ok(x) && !seen.has(x.hi)) { seen.add(x.hi); cands.push({ x, outside }); } });
+    add(pool, false);
+    add(DICTIONARY, true);
+    if (typeof Store !== "undefined" && Store.state) add(Store.all(), true);
+    const ens = new Set([it.en]);
+    const wrong = [];
+    cands
+      .map((c) => ({ x: c.x, score: this.shapeGap(it, c.x) + (c.outside ? 0.75 : 0) + Math.random() * 0.6 }))
+      .sort((a, b) => a.score - b.score)
+      .forEach((c) => { if (wrong.length < 3 && !ens.has(c.x.en)) { ens.add(c.x.en); wrong.push(c.x); } });
     return this.shuffle([it, ...wrong]);
   },
 
