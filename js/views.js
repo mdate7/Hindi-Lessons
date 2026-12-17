@@ -47,11 +47,12 @@ const Views = {
     };
     return `<header class="hero">
         <div class="hero-top"><p class="hero-day">${day} · no rush, pick anything</p><div class="hero-actions">${Sound.switches()}<a href="#settings" class="icon-btn" aria-label="Settings">${UI.icon("cog")}</a></div></div>
-        <h1><span lang="hi">नमस्ते</span>, ${UI.esc(Store.state.name)}</h1>
+        <h1><span lang="hi">${Gift.isChristmas() ? "बड़ा दिन मुबारक" : "नमस्ते"}</span>, ${UI.esc(Store.state.name)}</h1>
         ${this.kolam()}
       </header>
       <section class="screen">
         ${Sound.notes()}
+        ${Gift.card()}
         <div class="panel panel--teal">${review}</div>
         ${this.wotdCard()}
         <p class="progress-line"><b>${c.words}</b> ${c.words === 1 ? "word" : "words"} · <b>${c.phrases}</b> ${c.phrases === 1 ? "phrase" : "phrases"} known · practised <b>${Store.daysThisMonth()}</b> ${Store.daysThisMonth() === 1 ? "day" : "days"} this month</p>
@@ -286,7 +287,7 @@ const Views = {
       <div class="panel stack">
         <a href="#ideas" class="link-row">Ideas for Mihir <span class="muted">request a feature or section</span></a>
         <a href="#welcome" class="link-row">The birthday welcome <span class="muted">see the quick tour again</span></a>
-        ${Sync.isAdmin ? `<a href="#admin" class="link-row">Mihir’s admin <span class="muted">prizes owed, requests</span></a>` : ""}
+        ${Sync.isAdmin ? `<a href="#admin" class="link-row">Mihir’s admin <span class="muted">Rohan’s prizes, requests</span></a>` : ""}
       </div>
       <div class="panel stack"><h2>Backup &amp; sync</h2>${sync}
         <div class="row"><button type="button" class="btn btn--ghost btn--sm" data-act="export">Download a backup</button><label class="btn btn--ghost btn--sm">Restore a backup<input type="file" accept="application/json" id="import-file" hidden></label></div>
@@ -313,8 +314,10 @@ const Views = {
   },
 
   // The tiffin: snacks in their biggest pieces, and how far to the next dosa.
-  tiffinRow(size) {
-    return `<div class="tiffin-grid">${SNACKS.map((sn) => `<div class="tiffin-item">${UI.snack(sn.id, size)}<b>${Rewards.balance(sn.id)}</b><span>${UI.esc(sn.name.replace("Alphonso ", ""))}</span></div>`).join("")}</div>`;
+  // `v` is whose balance to show: this phone's unless the admin screen says otherwise.
+  tiffinRow(size, v = Rewards.balanceValue()) {
+    const have = Rewards.breakdown(v);
+    return `<div class="tiffin-grid">${SNACKS.map((sn) => `<div class="tiffin-item">${UI.snack(sn.id, size)}<b>${have[sn.id]}</b><span>${UI.esc(sn.name.replace("Alphonso ", ""))}</span></div>`).join("")}</div>`;
   },
 
   dosaBar() {
@@ -455,8 +458,10 @@ const Views = {
     return `<section class="screen">
       <div class="topbar"><a href="#settings" class="link-back">${UI.icon("back")} Settings</a></div>
       <h1 class="page-title">Mihir’s admin</h1>
-      <h2 class="h-section">Prizes owed</h2>
+      ${Admin.redemptions ? this.adminPrizes() : `<h2 class="h-section">Rohan’s prizes</h2><p class="muted">Loading…</p>`}
+      <h2 class="h-section">Waiting for you</h2>
       ${Admin.redemptions ? `<div class="prizes">${owedHtml}</div>` : `<p class="muted">Loading…</p>`}
+      ${this.adminHad()}
       <h2 class="h-section">Requests</h2>
       ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
       <h2 class="h-section">Rohan’s answers</h2>
@@ -468,7 +473,32 @@ const Views = {
         ${w.status === "shipped" ? `<span class="pill pill--known">Added</span>` : `<button type="button" class="btn btn--sm btn--ghost" data-act="admin-word-added" data-id="${UI.esc(w.id)}">Mark added</button>`}</div>`).join("")}</div>
         <p class="muted small">To add words to the dictionary, ask Claude to put them in <code>js/wordbank.js</code>.</p>` : `<p class="muted">None yet.</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
+      <a class="btn btn--ghost" href="#gift/preview">Preview the Christmas present</a>
     </section>`;
+  },
+
+  // What Rohan has in his tiffin and which prizes that would buy him today.
+  adminPrizes() {
+    const head = `<h2 class="h-section">Rohan’s prizes</h2>`;
+    if (Admin.tiffinError) return `${head}<p class="muted">Run the Christmas migration to see his tiffin (<code>supabase db push</code>).</p>`;
+    if (!(Admin.tiffins || []).length) return `${head}<p class="muted">Nothing yet. His tiffin shows here once he’s signed in.</p>`;
+    const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return Admin.tiffins.map((t) => {
+      const v = Admin.balanceOf(t);
+      const g = Admin.gifts.find((x) => x.user_id === t.user_id && x.gift_id === GIFT.id);
+      const gift = !g ? "" : g.done
+        ? `Christmas present: ended up with ${Number(g.dosas)} ${Number(g.dosas) === 1 ? "dosa" : "dosas"}${Number(g.spins) ? ` after ${Number(g.spins)} ${Number(g.spins) === 1 ? "spin" : "spins"}` : ", no spins"}.`
+        : `Christmas present: ${Number(g.dosas)} dosas on the table, still deciding.`;
+      return `<h2 class="h-section">${UI.esc(t.name || "Rohan")}’s prizes</h2>
+      <div class="panel tiffin">${this.tiffinRow(32, v)}<p class="tiffin-next muted">As of ${day(t.updated_at)}, when his phone last synced.</p>${gift ? `<p class="tiffin-next">${gift}</p>` : ""}</div>
+      <div class="prizes">${PRIZES.map((p) => { const ok = Rewards.canAfford(p, v); return `<div class="prize ${ok ? "prize--ready" : ""}"><div class="prize-mid"><b>${UI.esc(p.title)}</b><br><small class="muted">${UI.esc(Rewards.costText(p.cost))}</small></div><span class="pill ${ok ? "pill--known" : "pill--learning"}">${ok ? "Can claim now" : UI.esc(Rewards.toGo(p, v))}</span></div>`; }).join("")}</div>`;
+    }).join("");
+  },
+
+  adminHad() {
+    const had = (Admin.redemptions || []).filter((r) => r.status === "fulfilled");
+    if (!had.length) return "";
+    return `<h2 class="h-section">Already had</h2><div class="list">${had.map((r) => `<div class="list-row"><span class="list-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">claimed ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span><span class="pill pill--known">${UI.icon("check")} Done</span></div>`).join("")}</div>`;
   },
 
   // Under each section request on the admin screen: where its AI draft is up to.
