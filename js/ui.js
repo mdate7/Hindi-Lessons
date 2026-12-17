@@ -38,7 +38,8 @@ const UI = {
     return DICTIONARY.find((i) => i.hi === hi) || ITEMS.find((i) => i.hi === hi) || Store.rec(hi)
       || (typeof News !== "undefined" && News.lookup(hi))
       || (typeof Lookup !== "undefined" && Lookup.find(hi))
-      || (typeof Listen !== "undefined" && Listen.lookup(hi)) || null;
+      || (typeof Listen !== "undefined" && Listen.lookup(hi))
+      || (typeof Gift !== "undefined" && Gift.lookup(hi)) || null;
   },
 
   // The script-help sheet: letter-by-letter breakdown, meaning, audio, and

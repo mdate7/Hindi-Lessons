@@ -52,13 +52,21 @@ const Admin = {
   words: null,
   answers: null,
   redemptions: null,
+  tiffins: null,      // each learner's snacks: [{ user_id, name, snacks, updated_at }]
+  tiffinError: null,
+  gifts: [],          // how the Christmas present turned out
 
   async load() {
     if (!Sync.isAdmin) return;
-    const [req, red] = await Promise.all([
+    const [req, red, tif, gif] = await Promise.all([
       Sync.client.from("requests").select("*").order("created_at", { ascending: false }),
-      Sync.client.from("redemptions").select("*").order("created_at", { ascending: false })
+      Sync.client.from("redemptions").select("*").order("created_at", { ascending: false }),
+      Sync.client.rpc("admin_tiffins"),
+      Sync.client.from("gift_plays").select("*")
     ]);
+    this.tiffins = tif.error ? [] : tif.data;
+    this.tiffinError = tif.error ? tif.error.message : null;
+    this.gifts = gif.error ? [] : gif.data;
     if (req.error || red.error) { console.error(req.error || red.error); return; }
     // Most wanted first, finished things last.
     const done = (s) => (s === "shipped" || s === "not_now" ? 1 : 0);
@@ -67,6 +75,14 @@ const Admin = {
     this.answers = req.data.filter((r) => r.kind === "survey");
     this.requests = req.data.filter((r) => r.kind === "section" || r.kind === "feature").sort((a, b) => done(a.status) - done(b.status) || b.votes - a.votes);
     this.redemptions = red.data;
+  },
+
+  // What a learner has left to spend, in samosas. Spent comes from the
+  // redemptions themselves, the same as on his phone.
+  balanceOf(t) {
+    const snacks = Store.mergeSnacks(Store.blankSnacks(), t.snacks);
+    const spent = (this.redemptions || []).filter((r) => r.user_id === t.user_id).reduce((sum, r) => sum + Rewards.value(r.cost), 0);
+    return Math.max(0, Rewards.value(snacks.earned) - spent);
   },
 
   async fulfil(id) {

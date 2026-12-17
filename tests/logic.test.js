@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -504,6 +504,45 @@ test("admin triage: sections are ready, features need a chat, thank-yous are not
   assert.strictEqual(g("section", "Thanks! Could I have more food words?"), "ready");
   assert.strictEqual(g("section", "Great thank you", "discuss"), "discuss");
   assert.ok(Admin.done({ status: "shipped" }) && !Admin.done({ status: "planned" }));
+});
+
+test("gift: the wheel always stops on the side the server chose", () => {
+  for (const won of [true, false]) for (let pick = 0; pick < 3; pick++) for (const wobble of [-1, 0, 1]) {
+    // Segment under the pointer after turning clockwise by `deg`; even = double.
+    const deg = Gift.landing(won, pick, wobble);
+    const k = Math.round((((-deg % 360) + 360) % 360) / 60) % 6;
+    assert.strictEqual(k % 2 === 0, won);
+  }
+});
+
+test("gift: dosas are paid once, only when it's settled, and never in a preview", () => {
+  Store.state = Store.blank();
+  Gift.status = { available: true, dosas: 4, spins: 1, done: false };
+  Gift.pay();
+  assert.strictEqual(Store.state.snacks.earned.dosa, 0, "still deciding");
+  assert.strictEqual(Gift.screenFor(Gift.status), "won", "he comes back to the second offer");
+  Gift.status.done = true;
+  Gift.preview = { dosas: 8, done: true };
+  Gift.pay();
+  assert.strictEqual(Store.state.snacks.earned.dosa, 0, "a preview pays nothing");
+  Gift.preview = null;
+  const other = JSON.parse(JSON.stringify(Store.state));
+  Gift.pay(); Gift.pay();
+  assert.strictEqual(Store.state.snacks.earned.dosa, 4);
+  // A second phone that also paid it merges to the same total.
+  const mine = Store.state;
+  Store.state = other; Gift.pay();
+  assert.strictEqual(Store.merge(mine, Store.state).snacks.earned.dosa, 4);
+  assert.ok(Gift.isChristmas(new Date(2026, 11, 25, 9)) && !Gift.isOpenDay(new Date(2026, 11, 24, 23)));
+});
+
+test("admin: Rohan's balance is what he earned minus his own redemptions", () => {
+  const t = { user_id: "r", snacks: { v: 2, earned: { dosa: 3, mango: 2 }, spent: { dosa: 0 } } };
+  Admin.redemptions = [{ user_id: "r", cost: { dosa: 1 } }, { user_id: "mihir", cost: { dosa: 5 } }];
+  const v = Admin.balanceOf(t);
+  assert.strictEqual(v, 250);
+  assert.ok(Rewards.canAfford(PRIZES[0], v) && !Rewards.canAfford(PRIZES[1], v));
+  assert.strictEqual(Rewards.toGo(PRIZES[1], v), "3 more dosas");
 });
 
 console.log(`\n${passed} tests passed`);

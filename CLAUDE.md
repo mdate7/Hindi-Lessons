@@ -45,6 +45,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/quiz.js` | `Quiz`: the quiz engine used by sections, reviews and "Quiz my words" |
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
+| `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
@@ -68,9 +69,15 @@ Snacks live in `Store.state.snacks`. **Earned counters only ever go up**, and mi
 | Alphonso mango | Knowing every line in a (non-script) section; mastering a Talk scenario (6+ replies, at most 1 real slip); knowing every word from an article (5+ words); every 25 words in long-term memory (box 5+). Each once |
 | Dosa | Only by rolling up 4 mangoes |
 
-The one exception to "earned by learning" is Mihir's birthday present: `WELCOME.giftDosas` (default 1), paid once when the welcome is finished and recorded as `mangoPaid["gift:birthday"]` so sync can't pay it twice.
+The exceptions to "earned by learning" are Mihir's presents. Birthday: `WELCOME.giftDosas` (default 1), paid once when the welcome is finished and recorded as `mangoPaid["gift:birthday"]` so sync can't pay it twice. Christmas: see below.
 
 Spent snacks are the sum of the `redemptions` rows (the source of truth). The local copy is only there so the balance shows offline. Claiming a prize and sending a request both need sign-in, because that's how they reach Mihir. `snacks.v = 2` marks the one-currency version; older copies (where sections paid a dosa) are upgraded on load and before every sync merge.
+
+## Presents
+
+- **Christmas 2026** (`js/gift.js`): from 25 December, Home shows a present holding two dosas. Rohan keeps them, or spins double or nothing; after a win he can keep four or spin once more for eight. Losing either spin leaves him one dosa. It waits until he opens it.
+- **The server decides.** `gift_play` picks the result and stores it in `gift_plays`; the wheel only acts it out. The app passes how many spins it knows about, so a retry after a lost reply never spins again. The payout is recorded as `mangoPaid["gift:christmas-2026"]`.
+- **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
 
 ## Words
 
@@ -113,6 +120,7 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 
 - Tables: `learner_state` (one jsonb row per user), `redemptions`, `requests` and `admins`. RLS keeps each user to their own rows; `public.is_admin()` lets Mihir (whose user id is in `admins`) see and update everything. Projects created after 30 May 2026 also need explicit `grant`s for the Data API; the migrations include them.
 - Tables also include `ai_calls` (one row per tutor call, for the daily cap) and `sections` (AI-drafted sections: everyone signed in reads published rows, only Mihir sees drafts and writes; `id` and `series` are slugs because they go into links).
+- `gifts` (a present's date, size and chances; admin only) and `gift_plays` (what Rohan did with it; written only by `gift_play`). `admin_tiffins()` gives the admin screen each learner's snacks and nothing else from `learner_state`.
 - Edge Function secrets: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM` (notify); `ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`) and `DAILY_AI_LIMIT` (tutor). Both functions' CORS origin is `https://mdate7.github.io`; change it if the app moves to a custom domain.
 - **Claude writes migrations; Mihir reviews them and runs `supabase db push` himself.** Never commit service-role, Anthropic or email keys.
 

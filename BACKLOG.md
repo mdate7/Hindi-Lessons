@@ -29,6 +29,10 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Snacks as one currency (5 samosas = 1 bhajiya, 5 bhajiyas = 1 mango, 4 mangoes = 1 dosa); only dosas buy prizes: a pint (1), a meal out (5), a many-dosa breakfast (10)
 - [ ] Let Mihir edit prizes from the admin screen instead of `js/prizes.js`
 
+- [x] Admin: see Rohan's tiffin, which prizes he can claim now, and the ones he's had
+- [x] Christmas present: two dosas to keep or spin double or nothing
+- [ ] Mihir: run the `christmas_gift` migration and set the present's chances in Supabase before 25 December
+
 ## Phase 3 — AI features
 
 - [x] News reader: add an article by link or pasted text; highlight new words; tap to save; "Save all"; easier-Hindi version

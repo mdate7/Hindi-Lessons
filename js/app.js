@@ -10,6 +10,7 @@ const App = {
     switch (r.name) {
       case "home": return Views.home();
       case "welcome": case "birthday": return Welcome.render();
+      case "gift": return Gift.render(r.arg);
       case "section": return Views.sectionPage(r.arg);
       case "learn": return Views.learnCard(r.arg);
       case "quiz": return Quiz.render();
@@ -35,8 +36,11 @@ const App = {
     if (r.name === "home" && !Store.state.welcomed) { location.replace("#welcome"); return; }
     const welcome = r.name === "welcome" || r.name === "birthday";
     document.body.classList.toggle("is-welcome", welcome);
+    if (r.name !== "gift" && Gift.screen) Gift.reset();
     document.body.classList.toggle("listen-off", !Sound.listen());
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
+    // Full screen for the present itself, not for its sign-in or loading notes.
+    document.body.classList.toggle("is-gift", !!el.querySelector(".gift"));
     if (welcome) Welcome.wire();
     const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", listen: "news", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
@@ -251,6 +255,10 @@ const App = {
           .then((r) => { UI.closeSheet(); UI.toast(`Claimed! Mihir’s been told about “${r.prize_title}”.`); this.render(true); })
           .catch((e) => { el.disabled = false; UI.toast(e.message); });
         break;
+      case "gift-open": Gift.show("open"); break;
+      case "gift-wheel": Gift.show("wheel"); break;
+      case "gift-spin": Gift.spin(); break;
+      case "gift-keep": Gift.keep(); break;
       case "idea-vote": Ideas.vote(el.dataset.id).then(() => this.render(true)).catch((e) => UI.toast(e.message)); break;
       case "admin-fulfil": Admin.fulfil(el.dataset.id).then(() => { UI.toast("Marked as done"); this.render(true); }).catch((e) => UI.toast(e.message)); break;
       case "sync-out": Sync.signOut().then(() => this.render()); break;

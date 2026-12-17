@@ -30,15 +30,16 @@ const Rewards = {
   totalEarned() { return this.value(this.s().earned); },
 
   // 0–1, how far through the current dosa he is.
-  nextDosa() { return (this.balanceValue() % 100) / 100; },
+  nextDosa(v = this.balanceValue()) { return (v % 100) / 100; },
 
-  canAfford(prize) { return this.balanceValue() >= this.value(prize.cost); },
+  // These take another balance too, so Mihir's admin can ask about Rohan's.
+  canAfford(prize, v = this.balanceValue()) { return v >= this.value(prize.cost); },
 
   progress(prize) { return Math.min(1, this.balanceValue() / this.value(prize.cost)); },
 
   // "3 more dosas": whole dosas still needed, counting the part-made one.
-  toGo(prize) {
-    const rem = this.value(prize.cost) - this.balanceValue();
+  toGo(prize, v = this.balanceValue()) {
+    const rem = this.value(prize.cost) - v;
     if (rem <= 0) return "";
     const n = Math.ceil(rem / 100);
     return `${n} more ${n === 1 ? "dosa" : "dosas"}`;
