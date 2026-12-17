@@ -46,6 +46,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
+| `christmas/` | The shareable link to the Christmas present, with its WhatsApp preview |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
 | `supabase/functions/notify/` | Edge Function that emails Mihir (via Resend) when Rohan claims a prize or sends a request |
@@ -78,6 +79,7 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - **Christmas 2026** (`js/gift.js`): from 25 December, Home shows a present holding two dosas. Rohan keeps them, or spins double or nothing; after a win he can keep four or spin once more for eight. Losing either spin leaves him one dosa. It waits until he opens it.
 - **The server decides.** `gift_play` picks the result and stores it in `gift_plays`; the wheel only acts it out. The app passes how many spins it knows about, so a retry after a lost reply never spins again. The payout is recorded as `mangoPaid["gift:christmas-2026"]`.
 - **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
+- **Sharing it:** `christmas/` is the link Mihir sends. It has its own preview picture (`present.jpg`) and goes straight to `#gift`, so the main app link keeps its normal preview.
 
 ## Words
 

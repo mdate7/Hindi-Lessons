@@ -31,6 +31,7 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 
 - [x] Admin: see Rohan's tiffin, which prizes he can claim now, and the ones he's had
 - [x] Christmas present: two dosas to keep or spin double or nothing
+- [x] A link to the present with its own WhatsApp preview (`christmas/`)
 - [ ] Mihir: run the `christmas_gift` migration and set the present's chances in Supabase before 25 December
 
 ## Phase 3 — AI features
