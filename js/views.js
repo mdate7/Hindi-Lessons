@@ -53,6 +53,7 @@ const Views = {
       <section class="screen">
         ${Sound.notes()}
         ${Gift.card()}
+        ${ClinicPreview.card()}
         <div class="panel panel--teal">${review}</div>
         ${this.wotdCard()}
         <p class="progress-line"><b>${c.words}</b> ${c.words === 1 ? "word" : "words"} · <b>${c.phrases}</b> ${c.phrases === 1 ? "phrase" : "phrases"} known · practised <b>${Store.daysThisMonth()}</b> ${Store.daysThisMonth() === 1 ? "day" : "days"} this month</p>
@@ -466,7 +467,7 @@ const Views = {
       ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
       <h2 class="h-section">Rohan’s answers</h2>
       ${!Admin.answers ? `<p class="muted">Loading…</p>` : Admin.answers.length ? `<div class="list">${Admin.answers.map((a) => `
-        <div class="list-row"><span class="list-mid"><b>${UI.esc(a.body)}</b><br><small class="muted">${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span></div>`).join("")}</div>` : `<p class="muted">He hasn’t answered yet. The podcast question shows on the Listen screen.</p>`}
+        <div class="list-row"><span class="list-mid"><b>${UI.esc(a.body)}</b><br><small class="muted">${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span></div>`).join("")}</div>` : `<p class="muted">He hasn’t answered yet. The podcast question is on the Listen screen, and the grammar preview is on his Home screen.</p>`}
       <h2 class="h-section">Words Rohan looked up</h2>
       ${!Admin.words ? `<p class="muted">Loading…</p>` : Admin.words.length ? `<div class="list">${Admin.words.map((w) => `
         <div class="list-row"><span class="list-mid"><b>${UI.esc(w.body)}</b><br><small class="muted">${new Date(w.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
@@ -474,6 +475,7 @@ const Views = {
         <p class="muted small">To add words to the dictionary, ask Claude to put them in <code>js/wordbank.js</code>.</p>` : `<p class="muted">None yet.</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
       <a class="btn btn--ghost" href="#gift/preview">Preview the Christmas present</a>
+      <a class="btn btn--ghost" href="#preview/invite">Preview the grammar clinic</a>
     </section>`;
   },
 

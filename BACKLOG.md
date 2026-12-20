@@ -34,6 +34,15 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] A link to the present with its own WhatsApp preview (`christmas/`)
 - [ ] Mihir: run the `christmas_gift` migration and set the present's chances in Supabase before 25 December
 
+## Grammar clinic
+
+- [x] Try-it preview in the app, with a one-time invitation, a Home card and feedback to Mihir
+- [ ] Read Rohan's feedback and update the spec
+- [ ] The clinic, starting with noun gender
+- [ ] Romanisation setting: Never, When I ask or Always
+- [ ] Grammar points, roadmap and "Suggested next"
+- [ ] Typed answers, with spelling slips told apart from grammar mistakes
+
 ## Phase 3 — AI features
 
 - [x] News reader: add an article by link or pasted text; highlight new words; tap to save; "Save all"; easier-Hindi version
