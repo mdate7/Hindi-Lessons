@@ -38,13 +38,22 @@ const Views = {
       review = `<h2>Nothing due. Your words are resting.</h2>
         <div class="row"><button type="button" class="btn btn--gold" data-act="quiz-mine">Quiz my words anyway</button></div>`;
     }
-    const tile = (s) => {
-      const k = this.knownIn(s);
-      const n = this.sectionItems(s).length;
-      const sub = k === null ? `${n} letters` : k === n ? "All known" : k ? `${k} of ${n} known` : `${n} to learn`;
-      const lvl = Levels.of(s) > 1 ? ` <small class="muted">· level ${Levels.of(s)}</small>` : "";
-      return `<a class="tile" href="#section/${s.id}"><span class="tile-hi" lang="hi">${UI.esc(s.hi)}</span><span class="tile-en">${UI.esc(s.en)}${lvl}</span><span class="tile-sub">${sub}</span></a>`;
+    const groupTile = (g) => {
+      const rows = Groups.series(g);
+      const secs = rows.flatMap((r) => r.levels);
+      const names = rows.map((r) => r.levels[0].en.replace(/^Script: (.)/, (m, c) => c.toUpperCase()));
+      const shown = names.length > 4 ? names.slice(0, 3).join(", ") + " and more" : names.join(", ");
+      let sub;
+      if (g.id === "script") sub = `${secs.reduce((n, s) => n + this.sectionItems(s).length, 0)} letters`;
+      else {
+        const n = secs.reduce((t, s) => t + this.sectionItems(s).length, 0);
+        const k = secs.reduce((t, s) => t + this.knownIn(s), 0);
+        sub = k === n ? "All known" : k ? `${k} of ${n} known` : `${n} to learn`;
+      }
+      return `<a class="tile group-tile ${g.id === "new" ? "group-tile--new" : ""}" href="#group/${g.id}"><span class="group-title">${UI.esc(g.title)}</span><span class="tile-sub">${UI.esc(shown)}</span><span class="group-count">${secs.length} ${secs.length === 1 ? "section" : "sections"} · ${sub}</span></a>`;
     };
+    const go = Groups.carryOn();
+    const carry = !go ? "" : `<a class="panel carry-on" href="#section/${go.s.id}"><span><span class="muted small">Carry on with</span><b>${UI.esc(go.s.en)}${Levels.of(go.s) > 1 ? ` · level ${Levels.of(go.s)}` : ""}</b><span class="muted small">${go.known ? `${go.known} of ${go.total} known` : `${go.total} to learn`}</span></span><span class="btn btn--sm btn--ghost">Open</span></a>`;
     return `<header class="hero">
         <div class="hero-top"><p class="hero-day">${day} · no rush, pick anything</p><div class="hero-actions">${Sound.switches()}<a href="#settings" class="icon-btn" aria-label="Settings">${UI.icon("cog")}</a></div></div>
         <h1><span lang="hi">${Gift.isChristmas() ? "बड़ा दिन मुबारक" : "नमस्ते"}</span>, ${UI.esc(Store.state.name)}</h1>
@@ -55,14 +64,38 @@ const Views = {
         ${Gift.card()}
         ${ClinicPreview.card()}
         <div class="panel panel--teal">${review}</div>
+        ${carry}
+        <div class="h-row"><h2 class="h-section">Sections</h2><a href="#ideas/section" class="small-link">+ Request one</a></div>
+        <div class="tiles">${Groups.list().map(groupTile).join("")}</div>
         ${this.wotdCard()}
         <p class="progress-line"><b>${c.words}</b> ${c.words === 1 ? "word" : "words"} · <b>${c.phrases}</b> ${c.phrases === 1 ? "phrase" : "phrases"} known · practised <b>${Store.daysThisMonth()}</b> ${Store.daysThisMonth() === 1 ? "day" : "days"} this month</p>
         ${this.tiffinCard()}
-        <div class="h-row"><h2 class="h-section">Sections</h2><a href="#ideas/section" class="small-link">+ Request one</a></div>
-        <div class="tiles">${SECTIONS.filter((s) => !s.script).map(tile).join("")}</div>
-        <h2 class="h-section">Script refresher</h2>
-        <div class="tiles">${SECTIONS.filter((s) => s.script).map(tile).join("")}</div>
       </section>`;
+  },
+
+  // One group's sections. Levels of a series share a row.
+  groupPage(id) {
+    const g = Groups.get(id);
+    if (!g || !Groups.series(g).length) return this.notFound();
+    const sub = (s) => {
+      const k = this.knownIn(s);
+      const n = this.sectionItems(s).length;
+      return k === null ? `${n} letters` : k === n ? "All known" : k ? `${k} of ${n} known` : `${n} to learn`;
+    };
+    const rows = Groups.series(g).map(({ levels }) => {
+      const first = levels[0];
+      const head = `<span class="tile-hi" lang="hi">${UI.esc(first.hi)}</span><b>${UI.esc(first.en)}</b>`;
+      if (levels.length === 1) return `<a class="group-row" href="#section/${first.id}"><span class="group-row-mid">${head}<span class="muted small">${sub(first)}</span></span><span class="group-go" aria-hidden="true">›</span></a>`;
+      return `<div class="group-row"><span class="group-row-mid">${head}<span class="group-levels">${levels.map((s) =>
+        `<a class="chip" href="#section/${s.id}">Level ${Levels.of(s)} <small>${sub(s)}</small></a>`).join("")}</span></span></div>`;
+    }).join("");
+    return `<section class="screen">
+      <div class="topbar"><a href="#home" class="link-back">${UI.icon("back")} Home</a></div>
+      <h1 class="page-title">${UI.esc(g.title)}</h1>
+      ${g.id === "new" ? `<p class="muted">New sections from Mihir. They’ll move into a group later.</p>` : ""}
+      <div class="list">${rows}</div>
+      ${g.id === "script" ? "" : `<a href="#ideas/section" class="small-link">+ Request a section</a>`}
+    </section>`;
   },
 
   sectionPage(id) {
@@ -76,7 +109,7 @@ const Views = {
       return `<div class="list-row">${UI.hi(i.hi, "list-hi")}<span class="list-mid">${meaning}</span>${right}</div>`;
     }).join("");
     return `<section class="screen">
-      <div class="topbar"><a href="#home" class="link-back">${UI.icon("back")} Home</a></div>
+      <div class="topbar"><a href="#group/${Groups.of(s).id}" class="link-back">${UI.icon("back")} ${UI.esc(Groups.of(s).title)}</a></div>
       <h1 class="page-title"><span lang="hi">${UI.esc(s.hi)}</span> · ${UI.esc(s.en)}</h1>
       ${s.script ? "" : `<p class="muted small">Level ${Levels.of(s)}</p>`}
       <div class="row"><a class="btn" href="#learn/${s.id}">Learn the cards</a><button type="button" class="btn btn--ghost" data-act="quiz-section" data-id="${s.id}">Quiz me</button></div>

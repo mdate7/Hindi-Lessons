@@ -36,6 +36,8 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 
 ## Grammar clinic
 
+- [x] Group the sections on Home, with "Carry on with"
+
 - [x] Try-it preview in the app, with a one-time invitation, a Home card and feedback to Mihir
 - [ ] Read Rohan's feedback and update the spec
 - [ ] The clinic, starting with noun gender
