@@ -45,6 +45,7 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Clinic topics from existing sentences: past and ने, present, future, linking words
 - [ ] Postpositions, का/की/के, commands, सकना/चाहना/चाहिए (need checked content)
 - [ ] Word-order drills (need accepted orders per sentence)
+- [x] "Doesn't look right?" flags, admin list and HINDI-NOTES.md
 - [ ] Roadmap view and smarter "Suggested next"
 - [ ] Typed answers, with spelling slips told apart from grammar mistakes
 

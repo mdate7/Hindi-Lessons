@@ -173,6 +173,7 @@ const Views = {
           <button type="button" class="btn btn--ghost" data-hi="${UI.esc(it.hi)}">How it’s written</button>
         </div>
         ${st ? `<p class="muted small">${st === "known" ? "Already in My words" : "In My words, still learning"}</p>` : ""}
+        ${s.script ? "" : Flags.button(it.hi, it.en, `learn cards: ${s.en}`)}
       </div>
       <div class="learn-actions">
         ${s.script
@@ -501,6 +502,8 @@ const Views = {
       <h2 class="h-section">Rohan’s answers</h2>
       ${!Admin.answers ? `<p class="muted">Loading…</p>` : Admin.answers.length ? `<div class="list">${Admin.answers.map((a) => `
         <div class="list-row"><span class="list-mid"><b>${UI.esc(a.body)}</b><br><small class="muted">${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span></div>`).join("")}</div>` : `<p class="muted">He hasn’t answered yet. The podcast question shows on the Listen screen.</p>`}
+      <h2 class="h-section">Hindi Rohan flagged</h2>
+      ${this.adminFlags()}
       <h2 class="h-section">Words Rohan looked up</h2>
       ${!Admin.words ? `<p class="muted">Loading…</p>` : Admin.words.length ? `<div class="list">${Admin.words.map((w) => `
         <div class="list-row"><span class="list-mid"><b>${UI.esc(w.body)}</b><br><small class="muted">${new Date(w.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
@@ -509,6 +512,24 @@ const Views = {
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
       <a class="btn btn--ghost" href="#gift/preview">Preview the Christmas present</a>
     </section>`;
+  },
+
+  // Rohan's "Doesn't look right?" flags: mark each fixed or fine, and copy the
+  // open ones to paste into Claude.
+  adminFlags() {
+    if (!Admin.reports) return `<p class="muted">Loading…</p>`;
+    if (!Admin.reports.length) return `<p class="muted">Nothing flagged yet. Rohan can tap “Doesn’t look right?” on any word, card or question.</p>`;
+    const label = { new: "Waiting", shipped: "Fixed", not_now: "It’s fine" };
+    const open = Admin.reports.filter((r) => !["shipped", "not_now"].includes(r.status)).length;
+    const opts = (cur) => Object.entries(label).map(([k, v]) => `<option value="${k}" ${k === cur || (k === "new" && !label[cur]) ? "selected" : ""}>${v}</option>`).join("");
+    return `${open ? `<button type="button" class="btn btn--ghost" data-act="flags-copy">Copy ${open} open ${open === 1 ? "flag" : "flags"} for Claude</button>
+      <p class="muted small">Paste into Claude to check them, fix the app and add what’s learnt to <code>HINDI-NOTES.md</code>.</p>` : ""}
+      ${Admin.reports.map((r) => `<form class="panel stack admin-req" data-id="${UI.esc(r.id)}">
+        <p><b>${UI.esc(r.body)}</b><br><small class="muted">${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></p>
+        <label>Status<select name="status">${opts(r.status)}</select></label>
+        <label>Reply to Rohan<input name="reply" maxlength="500" value="${UI.esc(r.reply || "")}"></label>
+        <button class="btn btn--sm btn--ghost" type="submit">Save</button>
+      </form>`).join("")}`;
   },
 
   // What Rohan has in his tiffin and which prizes that would buy him today.

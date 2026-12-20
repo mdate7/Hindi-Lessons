@@ -37,6 +37,7 @@ const Store = {
       imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
       // Grammar clinic (clinic.js): gender boxes by noun, and recent attempts by point.
       clinic: { nouns: {}, items: {}, points: {} },
+      flags: {},      // his "Doesn't look right?" flags (flags.js), by id
       t: 0
     };
   },
@@ -76,6 +77,7 @@ const Store = {
         this.state.answers = saved.answers || {};
         this.state.imports = saved.imports || {};
         this.state.clinic = this.mergeClinic(null, saved.clinic);
+        this.state.flags = saved.flags || {};
       }
     } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
     return this.state;
@@ -201,6 +203,7 @@ const Store = {
     // So an audit added on one phone isn't added again on another.
     out.imports = this.mergeById(local.imports, remote.imports);
     out.clinic = this.mergeClinic(local.clinic, remote.clinic);
+    out.flags = this.mergeById(local.flags, remote.flags);
     if (typeof Wotd !== "undefined") {
       out.wotd = Wotd.merge(local.wotd, remote.wotd);
       out.wotdHistory = Wotd.mergeHistory(local.wotdHistory, remote.wotdHistory);

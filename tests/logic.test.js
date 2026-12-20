@@ -9,17 +9,19 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/noun-gender.js", "js/grammar-points.js", "js/clinic.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/noun-gender.js", "js/grammar-points.js", "js/clinic.js", "js/flags.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ, GRAMMAR_POINTS } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ, GRAMMAR_POINTS, Flags, FLAG_REASONS } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
 // deepStrictEqual needs plain copies.
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const test = (name, fn) => { fn(); passed++; console.log("✓", name); };
+// A test may be async; it runs to the end before the next one starts.
+let queue = Promise.resolve();
+const test = (name, fn) => { queue = queue.then(fn).then(() => { passed++; console.log("✓", name); }); };
 
 test("lesson data: no duplicate Hindi within the dictionary", () => {
   const seen = new Set();
@@ -769,4 +771,41 @@ test("grammar topics: a set mixes gap-fills and meanings, and records against it
   Store.load();
 });
 
-console.log(`\n${passed} tests passed`);
+test("flags: saved on the phone first, sent once signed in, and kept if sending fails", async () => {
+  Store.load();
+  ctx.UI = { esc: (x) => String(x), openSheet() {} };
+  Flags.open("ठंडा पानी", "cold water", "grammar: Noun gender");
+  assert.strictEqual(Flags.save(), null, "needs a reason");
+  Flags.draft.reason = "grammar"; Flags.draft.note = "  should it be ठंडी?  ";
+  const f = Flags.save(1000);
+  assert.strictEqual(f.note, "should it be ठंडी?");
+  assert.ok(Flags.flagged("ठंडा पानी"));
+  assert.strictEqual(Flags.summary(f), "ठंडा पानी (cold water) · Wrong gender or grammar · in grammar: Noun gender · “should it be ठंडी?”");
+  // Signed out: nothing sent, still queued.
+  ctx.Sync = { user: null };
+  assert.strictEqual(await Flags.sendPending(), 0);
+  // The table refuses it (e.g. migration not run): still queued.
+  const sent = [];
+  const client = (ok) => ({ from: () => ({ insert: (row) => { const r = ok ? { data: { id: "r1" }, error: null } : { data: null, error: { message: "check constraint" } }; if (ok) sent.push(row); return { select: () => ({ single: async () => r }) }; } }),
+    functions: { invoke: async () => ({}) } });
+  ctx.Sync = { user: { id: "u" }, client: client(false) };
+  assert.strictEqual(await Flags.sendPending(), 0);
+  assert.strictEqual(Flags.all()[0].sent, false);
+  ctx.Sync = { user: { id: "u" }, client: client(true) };
+  assert.strictEqual(await Flags.sendPending(), 1);
+  assert.strictEqual(await Flags.sendPending(), 0, "sent once only");
+  assert.strictEqual(sent[0].kind, "report");
+  assert.ok(sent[0].body.length <= 500);
+  // Flags sync between phones.
+  const merged = Store.merge(Store.blank(), Store.state);
+  assert.strictEqual(Object.keys(merged.flags).length, 1);
+  ["UI", "Sync"].forEach((k) => delete ctx[k]);
+  Store.load();
+});
+
+test("flags: the text for Claude lists only open flags", () => {
+  const t = Flags.forClaude([{ body: "a", status: "new", created_at: "2026-12-20" }, { body: "b", status: "shipped", created_at: "2026-12-20" }, { body: "c", status: "not_now", created_at: "2026-12-20" }]);
+  assert.ok(t.includes("1. a") && !t.includes("b (") && !t.includes("c (") && t.includes("HINDI-NOTES.md"));
+});
+
+queue.then(() => console.log(`\n${passed} tests passed`)).catch((e) => { console.error(e); process.exit(1); });

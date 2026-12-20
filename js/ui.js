@@ -58,6 +58,7 @@ const UI = {
       <div class="sheet-word" lang="hi">${this.esc(text)}</div>
       ${item ? `<p class="sheet-say"><b>${this.esc(item.rom)}</b>${item.en ? " · " + this.esc(item.en) : ""}${item.note ? ` <small>(${this.esc(item.note)})</small>` : ""}</p>` : `<p class="sheet-say muted">Not in the dictionary yet. Here’s how it’s written.</p>`}
       ${typeof Clinic !== "undefined" ? Clinic.tag(text) : ""}
+      ${typeof Flags !== "undefined" ? Flags.button(text, item && item.en, "the word sheet") : ""}
       <div class="row">
         <button type="button" class="btn btn--ghost" data-say="${this.esc(text)}">${this.icon("speaker")} Hear it</button>
         <button type="button" class="btn btn--ghost" data-say-slow="${this.esc(text)}">Slowly</button>

@@ -38,6 +38,7 @@ const Sync = {
     this.user = data.user;
     await this.pull();
     await this.push();
+    if (typeof Flags !== "undefined") Flags.sendPending().catch((e) => console.warn("flags", e));
     await this.checkAdmin();
   },
 
