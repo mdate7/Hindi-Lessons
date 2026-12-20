@@ -11,7 +11,8 @@ const SECTION_GROUPS = [
   { id: "everyday", title: "Everyday words", series: ["numbers", "time", "colours"] },
   { id: "food", title: "Food and travel", series: ["food", "cooking", "travel"] },
   { id: "india", title: "India and the news", series: ["politics", "history", "hinduism", "sandpaper"] },
-  { id: "grammar", title: "Grammar", series: ["present", "past", "future", "connectors"] },
+  // Shown in the Grammar tab, not on Home.
+  { id: "grammar", title: "Grammar", series: ["present", "past", "future", "connectors"], tab: true },
   { id: "script", title: "Script refresher", series: ["vowels", "consonants"] }
 ];
 
@@ -29,7 +30,7 @@ const Groups = {
   // Groups with at least one section, "New from Mihir" first so it's noticed.
   list() {
     const all = [this.NEW, ...SECTION_GROUPS];
-    return all.filter((g) => this.series(g).length);
+    return all.filter((g) => !g.tab && this.series(g).length);
   },
 
   // A group's sections, one entry per series, levels in order:
