@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/noun-gender.js", "js/clinic.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/noun-gender.js", "js/grammar-points.js", "js/clinic.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ, GRAMMAR_POINTS } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -690,7 +690,7 @@ test("clinic: two phones' progress merges without losing attempts; old saves loa
   assert.strictEqual(out.clinic.nouns[n.hi].t, 3000, "newer record wins");
   assert.ok(out.clinic.nouns[m.hi]);
   const old = Store.merge(Object.assign(Store.blank(), { clinic: undefined }), { v: 1, words: {} });
-  assert.deepStrictEqual(plain(old.clinic), { nouns: {}, points: {} });
+  assert.deepStrictEqual(plain(old.clinic), { nouns: {}, items: {}, points: {} });
   // Attempts stay capped so the synced state stays small.
   Store.state = Store.blank();
   for (let i = 0; i < 50; i++) Clinic.record(n, "ending", true, 5000 + i);
@@ -718,6 +718,55 @@ test("clinic: romanisation and the gender tag follow his setting", () => {
 test("groups: the Grammar sections live in the Grammar tab, not on Home", () => {
   assert.ok(!Groups.list().some((g) => g.id === "grammar"));
   assert.strictEqual(Groups.of(SECTIONS.find((s) => s.id === "past-2")).id, "grammar");
+});
+
+test("grammar topics: every gap-fill's answer rebuilds a checked sentence from its sections", () => {
+  for (const p of GRAMMAR_POINTS) {
+    const sentences = new Set(ITEMS.filter((i) => p.sections.includes(i.section)).map((i) => i.hi.normalize("NFC")));
+    assert.ok(p.sections.every((id) => SECTIONS.some((s) => s.id === id)), "sections exist: " + p.id);
+    const ids = new Set();
+    for (const b of p.blanks) {
+      assert.ok(!ids.has(b.id), "repeated id " + b.id); ids.add(b.id);
+      assert.strictEqual((b.s.match(/___/g) || []).length, 1, b.id);
+      assert.ok(sentences.has(b.s.replace("___", b.answer).normalize("NFC")), "not a section sentence: " + b.id);
+      assert.ok(b.opts.length >= 2 && !b.opts.includes(b.answer) && new Set(b.opts).size === b.opts.length, b.id);
+      assert.ok(b.en && b.why, b.id);
+    }
+  }
+});
+
+test("grammar topics: questions have one right answer and no repeated meanings", () => {
+  for (const p of GRAMMAR_POINTS) for (const x of Clinic.pool(p)) {
+    const q = Clinic.sentenceQuestion(p, x);
+    assert.ok(q.answer >= 0, x.key);
+    const labels = q.opts.map((o) => o.hi || o.en);
+    assert.strictEqual(new Set(labels).size, labels.length, "repeated option: " + x.key);
+    if (q.type === "meaning") assert.ok(q.opts.length >= 3, "enough options: " + x.key);
+  }
+});
+
+test("grammar topics: a set mixes gap-fills and meanings, and records against its own topic", () => {
+  Store.load();
+  ctx.location = { hash: "" }; ctx.App = { render() {} };
+  Clinic.start(5, "past-ne");
+  const s = Clinic.session;
+  assert.strictEqual(s.point, "past-ne");
+  assert.deepStrictEqual(plain([...new Set(s.qs.map((q) => q.type))].sort()), ["blank", "meaning"]);
+  const words = JSON.stringify(Store.state.words);
+  s.qs.forEach((q, i) => { Clinic.pick(i === 0 ? (q.answer + 1) % q.opts.length : q.answer); Clinic.next(); });
+  assert.strictEqual(s.done, true);
+  assert.strictEqual(s.missed.length, 1);
+  assert.strictEqual(Clinic.attempts("past-ne").length, 5);
+  assert.strictEqual(Clinic.attempts().length, 0, "noun gender untouched");
+  assert.strictEqual(JSON.stringify(Store.state.words), words);
+  assert.strictEqual(Rewards.balance("samosa"), 1);
+  // The missed one is due first next time.
+  const missedKey = s.qs[0].key;
+  assert.strictEqual(Clinic.pickItems(Clinic.point("past-ne"), 5)[0].key, missedKey);
+  const merged = Store.merge(Store.blank(), Store.state);
+  assert.ok(Object.keys(merged.clinic.items).length === 5, "items sync");
+  delete ctx.location; delete ctx.App;
+  Store.load();
 });
 
 console.log(`\n${passed} tests passed`);

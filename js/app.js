@@ -271,7 +271,7 @@ const App = {
       case "gift-spin": Gift.spin(); break;
       case "gift-keep": Gift.keep(); break;
       case "clinic-size": Clinic.size = Number(el.dataset.n); this.render(true); this.refocus(`[data-act="clinic-size"][data-n="${el.dataset.n}"]`); break;
-      case "clinic-start": Clinic.start(Number(el.dataset.n)); break;
+      case "clinic-start": Clinic.start(Number(el.dataset.n), el.dataset.p || Clinic.POINT); break;
       case "clinic-pick": Clinic.pick(Number(el.dataset.i)); this.render(true); this.refocus(`[data-act="clinic-pick"][data-i="${el.dataset.i}"]`); break;
       case "clinic-next": Clinic.next(); this.render(); break;
       case "idea-vote": Ideas.vote(el.dataset.id).then(() => this.render(true)).catch((e) => UI.toast(e.message)); break;

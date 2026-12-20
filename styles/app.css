@@ -499,3 +499,8 @@ body.is-gift #tabs { display: none; }
 .gender-tag { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--peacock); text-decoration: none; min-height: 32px; }
 [data-theme="dark"] .gender-tag { color: var(--peacock-soft); }
 .sheet-body .gender-tag { margin: 0 0 8px; }
+.gp-stem { font: 800 clamp(26px, 8vw, 34px)/1.3 var(--font-display); color: var(--rani); }
+.opts--en { grid-template-columns: 1fr; }
+.opt-en { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.gp-intro { display: flex; flex-direction: column; gap: 10px; }
+.gp-intro p { margin: 0; }

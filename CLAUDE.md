@@ -48,6 +48,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
 | `js/groups.js` | `SECTION_GROUPS` and `Groups`: Home shows section groups, each opening `#group/<id>`. A new series must be added to a group here, or it shows under "New from Mihir" |
 | `js/clinic.js` | `Clinic`: the Grammar tab (`#clinic`), starting with noun gender (see below) |
+| `js/grammar-points.js` | `GRAMMAR_POINTS`: the other clinic topics (past and ने, present, future, linking words), built from the sentences in their sections |
 | `js/noun-gender.js` | `NOUN_GENDER`: Rohan's 200 checked nouns with adjective phrases; `GENDER_ADJ` for swapping endings |
 | `christmas/` | The shareable link to the Christmas present, with its WhatsApp preview |
 | `js/app.js` | Hash router and start-up |
@@ -97,6 +98,8 @@ Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk 
 - Progress is `Store.state.clinic`: a box per noun and the last 30 attempts per point, merged by `Store.mergeClinic`. It never calls `Store.answer()`, so his words and bhajiyas are untouched. Finishing a set pays a samosa (`Rewards.quizFinished`).
 - Status comes from the last 10 attempts. Time never lowers it; a "check-up" card shows on Home instead when nouns are due or it's been 14 days.
 - Nouns on the list show their gender in the Dictionary and the script sheet (`Clinic.tag`), without romanisation.
+- **Other topics** (`grammar-points.js`) use sentences already in their sections. Gap-fill answers must rebuild a section sentence exactly (a test checks this); the wrong options are the only Hindi written for them, so add new ones carefully and get them checked. "What does this mean?" questions use the sentences as they are. Progress is `Store.state.clinic.items`, keyed `<point>:<question>`.
+- No word-order drills yet: Hindi allows several orders, so each sentence would need its accepted orders listed.
 
 ## Words
 
