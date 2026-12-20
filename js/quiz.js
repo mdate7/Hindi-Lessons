@@ -117,6 +117,7 @@ const Quiz = {
       <div class="card card--q"><p class="muted">${ask}</p>${prompt}${c.quiet ? `<p class="muted q-quiet">Reading version, because Listen is off</p>` : ""}</div>
       <div class="opts">${opts}</div>
       ${fb}
+      ${answered && c.it.kind !== "letter" ? `<div class="center">${Flags.button(c.it.hi, c.it.en, `a quiz: ${q.title}`)}</div>` : ""}
     </section>`;
   },
 

@@ -49,6 +49,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/groups.js` | `SECTION_GROUPS` and `Groups`: Home shows section groups, each opening `#group/<id>`. A new series must be added to a group here, or it shows under "New from Mihir" |
 | `js/clinic.js` | `Clinic`: the Grammar tab (`#clinic`), starting with noun gender (see below) |
 | `js/grammar-points.js` | `GRAMMAR_POINTS`: the other clinic topics (past and ने, present, future, linking words), built from the sentences in their sections |
+| `js/flags.js` | `Flags`: Rohan's "Doesn't look right?" flags on any Hindi, saved on the phone and sent to Mihir as `report` requests |
 | `js/noun-gender.js` | `NOUN_GENDER`: Rohan's 200 checked nouns with adjective phrases; `GENDER_ADJ` for swapping endings |
 | `christmas/` | The shareable link to the Christmas present, with its WhatsApp preview |
 | `js/app.js` | Hash router and start-up |
@@ -84,6 +85,12 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - **The server decides.** `gift_play` picks the result and stores it in `gift_plays`; the wheel only acts it out. The app passes how many spins it knows about, so a retry after a lost reply never spins again. The payout is recorded as `mangoPaid["gift:christmas-2026"]`.
 - **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
 - **Sharing it:** `christmas/` is the link Mihir sends. It has its own preview picture (`present.jpg`) and goes straight to `#gift`, so the main app link keeps its normal preview.
+
+## Getting the Hindi right
+
+- **Read `HINDI-NOTES.md` before writing any Hindi** (words, phrases, sentences, quiz options). It holds the checking process and the rules learnt so far.
+- Rohan can flag any word, learn card, quiz answer or clinic question ("Doesn't look right?"). Flags are kept in `Store.state.flags` and sent as `requests` of kind `report`, which email Mihir. Unsent ones retry on start-up and after sign-in.
+- Mihir copies open flags from the admin screen and pastes them to Claude. When fixing one, check it against a dictionary, fix the data, mark it in the PR, and add an entry to `HINDI-NOTES.md`.
 
 ## Tabs
 

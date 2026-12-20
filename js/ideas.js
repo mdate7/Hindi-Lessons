@@ -73,6 +73,7 @@ const Admin = {
     // Word look-ups are listed separately from section and feature requests.
     this.words = req.data.filter((r) => r.kind === "word");
     this.answers = req.data.filter((r) => r.kind === "survey");
+    this.reports = req.data.filter((r) => r.kind === "report");
     this.requests = req.data.filter((r) => r.kind === "section" || r.kind === "feature").sort((a, b) => done(a.status) - done(b.status) || b.votes - a.votes);
     this.redemptions = red.data;
   },

@@ -270,6 +270,23 @@ const App = {
       case "gift-wheel": Gift.show("wheel"); break;
       case "gift-spin": Gift.spin(); break;
       case "gift-keep": Gift.keep(); break;
+      case "flag-open": Flags.open(el.dataset.hi, el.dataset.en, el.dataset.where); break;
+      case "flag-reason": Flags.draft.reason = el.dataset.v; Flags.show(); this.refocus(`[data-act="flag-reason"][data-v="${el.dataset.v}"]`); break;
+      case "flag-send": {
+        if (!Flags.save()) break;
+        UI.closeSheet();
+        UI.toast("Thanks. Mihir will take a look.");
+        this.render(true);
+        Flags.sendPending().catch((e) => console.warn("flags", e));
+        break;
+      }
+      case "flags-copy": {
+        const text = Flags.forClaude(Admin.reports || []);
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")))
+          .then(() => UI.toast("Copied. Paste it into Claude."))
+          .catch(() => UI.openSheet(`<h2 class="sheet-title">Copy this for Claude</h2><textarea rows="12" readonly class="flag-copy">${UI.esc(text)}</textarea>`, "Flags for Claude"));
+        break;
+      }
       case "clinic-size": Clinic.size = Number(el.dataset.n); this.render(true); this.refocus(`[data-act="clinic-size"][data-n="${el.dataset.n}"]`); break;
       case "clinic-start": Clinic.start(Number(el.dataset.n), el.dataset.p || Clinic.POINT); break;
       case "clinic-pick": Clinic.pick(Number(el.dataset.i)); this.render(true); this.refocus(`[data-act="clinic-pick"][data-i="${el.dataset.i}"]`); break;
@@ -469,6 +486,8 @@ const App = {
     }
     // Snacks for anything learned before Phase 2 arrived.
     Rewards.announce(Rewards.check());
+    // Flags saved while offline or signed out go now.
+    Flags.sendPending().catch((e) => console.warn("flags", e));
     // Chrome offers "install" through this event; keep it for the welcome's button.
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
