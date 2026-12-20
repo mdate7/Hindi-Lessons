@@ -42,7 +42,10 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Read Rohan's feedback and update the spec (own tab; Talk and News become Practise)
 - [x] The clinic, starting with noun gender, and gender shown in Words
 - [ ] Romanisation setting: Never, When I ask or Always
-- [ ] Grammar points, roadmap and "Suggested next"
+- [x] Clinic topics from existing sentences: past and ने, present, future, linking words
+- [ ] Postpositions, का/की/के, commands, सकना/चाहना/चाहिए (need checked content)
+- [ ] Word-order drills (need accepted orders per sentence)
+- [ ] Roadmap view and smarter "Suggested next"
 - [ ] Typed answers, with spelling slips told apart from grammar mistakes
 
 ## Phase 3 — AI features

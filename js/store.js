@@ -36,7 +36,7 @@ const Store = {
       wotdHistory: [], // [{date, hi}], so words of the day don't repeat
       imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
       // Grammar clinic (clinic.js): gender boxes by noun, and recent attempts by point.
-      clinic: { nouns: {}, points: {} },
+      clinic: { nouns: {}, items: {}, points: {} },
       t: 0
     };
   },
@@ -213,6 +213,7 @@ const Store = {
   mergeClinic(a, b) {
     a = a || {}; b = b || {};
     const nouns = this.mergeById(a.nouns, b.nouns);
+    const items = this.mergeById(a.items, b.items);
     const points = {};
     for (const id of new Set([...Object.keys(a.points || {}), ...Object.keys(b.points || {})])) {
       const pa = (a.points || {})[id] || {}, pb = (b.points || {})[id] || {};
@@ -220,7 +221,7 @@ const Store = {
       for (const x of [...(pa.attempts || []), ...(pb.attempts || [])]) if (x && x.id) byId.set(x.id, x);
       points[id] = { attempts: [...byId.values()].sort((x, y) => x.at - y.at).slice(-30), t: Math.max(pa.t || 0, pb.t || 0) };
     }
-    return { nouns, points };
+    return { nouns, items, points };
   },
 
   // Records keyed by id, each with a `t` last-changed time; the newer one wins.
