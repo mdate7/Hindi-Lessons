@@ -62,8 +62,8 @@ const Views = {
       <section class="screen">
         ${Sound.notes()}
         ${Gift.card()}
-        ${ClinicPreview.card()}
         <div class="panel panel--teal">${review}</div>
+        ${Clinic.homeCard()}
         ${carry}
         <div class="h-row"><h2 class="h-section">Sections</h2><a href="#ideas/section" class="small-link">+ Request one</a></div>
         <div class="tiles">${Groups.list().map(groupTile).join("")}</div>
@@ -109,7 +109,7 @@ const Views = {
       return `<div class="list-row">${UI.hi(i.hi, "list-hi")}<span class="list-mid">${meaning}</span>${right}</div>`;
     }).join("");
     return `<section class="screen">
-      <div class="topbar"><a href="#group/${Groups.of(s).id}" class="link-back">${UI.icon("back")} ${UI.esc(Groups.of(s).title)}</a></div>
+      <div class="topbar">${Groups.of(s).id === "grammar" ? `<a href="#clinic" class="link-back">${UI.icon("back")} Grammar</a>` : `<a href="#group/${Groups.of(s).id}" class="link-back">${UI.icon("back")} ${UI.esc(Groups.of(s).title)}</a>`}</div>
       <h1 class="page-title"><span lang="hi">${UI.esc(s.hi)}</span> · ${UI.esc(s.en)}</h1>
       ${s.script ? "" : `<p class="muted small">Level ${Levels.of(s)}</p>`}
       <div class="row"><a class="btn" href="#learn/${s.id}">Learn the cards</a><button type="button" class="btn btn--ghost" data-act="quiz-section" data-id="${s.id}">Quiz me</button></div>
@@ -217,7 +217,7 @@ const Views = {
       const right = st === "known" ? `<span class="pill pill--known">${UI.icon("check")} Known</span>`
         : st ? `<span class="pill pill--learning">Learning</span>`
         : `<button type="button" class="btn btn--sm btn--ghost" data-add="${UI.esc(r.hi)}">+ Add</button>`;
-      return `<div class="list-row">${UI.hi(r.hi, "list-hi")}<span class="list-mid">${UI.esc(r.en)}${r.note ? ` <small class="muted">(${UI.esc(r.note)})</small>` : ""}<br><small class="muted">${UI.esc(r.rom)}</small></span>${right}</div>`;
+      return `<div class="list-row">${UI.hi(r.hi, "list-hi")}<span class="list-mid">${UI.esc(r.en)}${r.note ? ` <small class="muted">(${UI.esc(r.note)})</small>` : ""}<br><small class="muted">${UI.esc(r.rom)}</small>${Clinic.tag(r.hi)}</span>${right}</div>`;
     }).join("") + cta;
   },
 
@@ -500,7 +500,7 @@ const Views = {
       ${Admin.requests ? reqHtml : `<p class="muted">Loading…</p>`}
       <h2 class="h-section">Rohan’s answers</h2>
       ${!Admin.answers ? `<p class="muted">Loading…</p>` : Admin.answers.length ? `<div class="list">${Admin.answers.map((a) => `
-        <div class="list-row"><span class="list-mid"><b>${UI.esc(a.body)}</b><br><small class="muted">${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span></div>`).join("")}</div>` : `<p class="muted">He hasn’t answered yet. The podcast question is on the Listen screen, and the grammar preview is on his Home screen.</p>`}
+        <div class="list-row"><span class="list-mid"><b>${UI.esc(a.body)}</b><br><small class="muted">${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span></div>`).join("")}</div>` : `<p class="muted">He hasn’t answered yet. The podcast question shows on the Listen screen.</p>`}
       <h2 class="h-section">Words Rohan looked up</h2>
       ${!Admin.words ? `<p class="muted">Loading…</p>` : Admin.words.length ? `<div class="list">${Admin.words.map((w) => `
         <div class="list-row"><span class="list-mid"><b>${UI.esc(w.body)}</b><br><small class="muted">${new Date(w.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
@@ -508,7 +508,6 @@ const Views = {
         <p class="muted small">To add words to the dictionary, ask Claude to put them in <code>js/wordbank.js</code>.</p>` : `<p class="muted">None yet.</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
       <a class="btn btn--ghost" href="#gift/preview">Preview the Christmas present</a>
-      <a class="btn btn--ghost" href="#preview/invite">Preview the grammar clinic</a>
     </section>`;
   },
 
@@ -685,7 +684,7 @@ const Views = {
   // Read (news articles) and Listen (episodes) share the News tab.
   mediaTabs(on) {
     const tab = (id, href, label) => `<a role="tab" href="${href}" class="seg ${on === id ? "is-on" : ""}" aria-selected="${on === id}">${label}</a>`;
-    return `<div class="segs segs--two-tabs" role="tablist">${tab("news", "#news", "Read")}${tab("listen", "#listen", "Listen")}</div>`;
+    return `<div class="segs" role="tablist" aria-label="Practise">${tab("talk", "#talk", "Talk")}${tab("news", "#news", "Read")}${tab("listen", "#listen", "Listen")}</div>`;
   },
 
   // ---------- Listen ----------
@@ -793,7 +792,7 @@ const Views = {
         <label>What’s the situation?<textarea id="talk-setup" rows="3" maxlength="400" placeholder="e.g. Buying mithai for Diwali. You want a mix, about a kilo." required></textarea></label>
         <div class="row"><button class="btn" type="submit">Save</button><button type="button" class="btn btn--ghost" data-act="talk-cancel">Cancel</button></div>
       </form>` : `<button type="button" class="btn btn--ghost" data-act="talk-new">+ A situation you want to practise</button>`;
-    return `<header class="hero hero--teal"><h1><span lang="hi">बातचीत</span> · Talk</h1><p class="hero-sub">Practise real conversations. The tutor plays the other person and gently fixes your Hindi.</p></header>
+    return `<header class="hero hero--teal"><h1><span lang="hi">बातचीत</span> · Talk</h1><p class="hero-sub">Practise real conversations. The tutor plays the other person and gently fixes your Hindi.</p>${this.mediaTabs("talk")}</header>
       <section class="screen">
         ${AI.available() ? "" : this.needsSignIn("Practising with the tutor")}
         <div class="scenarios">${rows}</div>

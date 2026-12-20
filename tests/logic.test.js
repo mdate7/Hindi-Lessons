@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/clinic-preview.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/noun-gender.js", "js/clinic.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, ClinicPreview, CLINIC_QUESTIONS, CLINIC_RULE_BREAKERS } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -545,55 +545,6 @@ test("admin: Rohan's balance is what he earned minus his own redemptions", () =>
   assert.strictEqual(Rewards.toGo(PRIZES[1], v), "3 more dosas");
 });
 
-test("clinic preview: every question has one right answer, and the wrong ones are wrong", () => {
-  // Masculine and feminine phrases from Rohan's checked list, used in the preview.
-  const good = new Set(["अच्छा मौसम", "ठंडी चाय", "ठंडा पानी", "ठंडा दूध", "ठंडी हवा", "बड़ा शहर", "लंबी सड़क", "नई किताब", "अच्छी जगह", "लंबी परीक्षा", "लंबा दिन", "लंबी रात"]);
-  assert.strictEqual(CLINIC_QUESTIONS.length, 5);
-  for (const q of CLINIC_QUESTIONS) {
-    assert.ok(good.has(q.right), q.right);
-    const full = q.opts.map(([hi]) => (q.hi ? q.hi.replace("___", hi) : hi));
-    if (q.spot) {
-      full.forEach((p, i) => assert.strictEqual(good.has(p), i !== q.answer, p));
-    } else {
-      assert.strictEqual(full[q.answer], q.right);
-      // Another correct phrase is fine as a wrong answer: it means something else.
-      full.forEach((p, i) => { if (i !== q.answer) assert.notStrictEqual(p, q.right); });
-    }
-    q.opts.forEach(([hi, rom]) => assert.ok(Script.isHindi(hi) && rom));
-  }
-  assert.strictEqual(CLINIC_RULE_BREAKERS.m.length + CLINIC_RULE_BREAKERS.f.length, 16);
-});
-
-test("clinic preview: practising changes no words, snacks or practice days", () => {
-  Store.load();
-  ctx.location = { hash: "" };
-  const before = JSON.stringify(Store.state);
-  ClinicPreview.startQuiz();
-  CLINIC_QUESTIONS.forEach((q, i) => { ClinicPreview.next(); ClinicPreview.pick(i < 2 ? (q.answer + 1) % q.opts.length : q.answer); ClinicPreview.next(); });
-  assert.strictEqual(ClinicPreview.quiz.done, true);
-  assert.strictEqual(ClinicPreview.missed().length, 2);
-  assert.strictEqual(JSON.stringify(Store.state), before);
-  delete ctx.location;
-});
-
-test("clinic preview: romanisation shows only when his setting says so", () => {
-  Store.load();
-  ctx.UI = { icon: () => "", esc: (x) => String(x) };
-  ClinicPreview.quiz = null;
-  assert.ok(!ClinicPreview.practice().includes("mausam"));
-  Store.state.settings.roman = true;
-  assert.ok(ClinicPreview.practice().includes("mausam"));
-  delete ctx.UI;
-  Store.load();
-});
-
-test("clinic preview: his longest answer still fits the requests table", () => {
-  ClinicPreview.form = { where: "words", verdict: "yes", text: "x".repeat(900), busy: false, error: null };
-  assert.ok(ClinicPreview.summary().length <= 500);
-  ClinicPreview.form = { where: "tab", verdict: "nearly", text: " More tenses ", busy: false, error: null };
-  assert.strictEqual(ClinicPreview.summary(), "Grammar clinic: Nearly. Where: Its own tab. “More tenses”");
-});
-
 test("groups: every built-in section is in exactly one group, levels with their series", () => {
   const ids = SECTION_GROUPS.flatMap((g) => g.series);
   assert.strictEqual(new Set(ids).size, ids.length, "no series is in two groups");
@@ -630,6 +581,143 @@ test("groups: Carry on shows the last section he opened until it's all known", (
   Store.state.settings.lastSection = "vowels";
   assert.strictEqual(Groups.carryOn(), null, "not for the script refresher");
   Store.load();
+});
+
+test("clinic: Rohan's noun list is complete, with the group counts from the spec", () => {
+  assert.strictEqual(NOUN_GENDER.length, 200);
+  const count = (g) => NOUN_GENDER.filter((n) => n[5] === g).length;
+  assert.deepStrictEqual([count("pattern"), count("exception"), count("noclue")], [63, 16, 121]);
+  assert.strictEqual(NOUN_GENDER.filter((n) => n[7]).length, 19);
+  for (const [hi, en, phrase, rom, g] of NOUN_GENDER) {
+    assert.ok(Script.isHindi(hi) && en && rom && ["m", "f"].includes(g), hi);
+    const adj = phrase.split(" ")[0];
+    assert.ok(g === "m" ? adj in GENDER_ADJ : Object.values(GENDER_ADJ).includes(adj), "adjective agrees: " + phrase);
+    assert.ok(phrase.endsWith(" " + hi), phrase);
+  }
+  assert.strictEqual(Clinic.drillable().length, 199);
+  assert.ok(!Clinic.drillable().some((n) => n.hi === "कलम"), "कलम is never drilled");
+});
+
+test("clinic: every wrong option is really wrong, and every question has one right answer", () => {
+  const good = new Set(NOUN_GENDER.map((n) => n[2]));
+  for (const n of Clinic.drillable()) {
+    assert.ok(!good.has(Clinic.swapped(n)), "swap is wrong: " + Clinic.swapped(n));
+    // The wrong option is romanised like the others, so it doesn't stand out.
+    assert.ok(Clinic.question(n, "phrase").opts.every((o) => o.rom), "romanised: " + n.hi);
+    for (const type of Clinic.TYPES) {
+      const q = Clinic.question(n, type);
+      const full = q.opts.map((o) => (q.stem ? q.stem.replace("___", o.hi) : o.hi));
+      if (type === "spot") full.forEach((p, i) => assert.strictEqual(good.has(p), i !== q.answer, p));
+      else full.forEach((p, i) => assert.strictEqual(p === n.phrase, i === q.answer, p));
+      const meanings = q.opts.map((o) => NOUN_GENDER.find((x) => x[2] === o.hi)).filter(Boolean).map((x) => Clinic.meaning(Clinic.find(x[0])));
+      assert.strictEqual(new Set(meanings).size, meanings.length, "no two options mean the same: " + n.hi);
+    }
+  }
+});
+
+test("clinic: sets mix the types, start with his flagged nouns and cap new ones", () => {
+  Store.load();
+  const now = Date.now();
+  const qs = Clinic.build(5, now);
+  assert.strictEqual(qs.length, 5);
+  assert.deepStrictEqual(plain([...new Set(qs.map((q) => q.type))].sort()), ["ending", "phrase", "spot"]);
+  assert.ok(qs.every((q) => q.n.audit), "flagged nouns first");
+  assert.strictEqual(Clinic.pickNouns(20, now).length, 20, "fills a set of 20");
+  // Anything due comes before new nouns.
+  const n = Clinic.drillable().find((x) => x.group === "noclue" && !x.audit);
+  Clinic.record(n, "ending", false, now - 1000);
+  assert.strictEqual(Clinic.pickNouns(5, now)[0].hi, n.hi);
+  Store.load();
+});
+
+test("clinic: answers change no words or bhajiyas; finishing pays a samosa and counts the day", () => {
+  Store.load();
+  ctx.location = { hash: "" };
+  ctx.App = { render() {} };
+  const words = JSON.stringify(Store.state.words);
+  Clinic.start(5);
+  Clinic.session.qs.forEach((q, i) => { Clinic.pick(i < 2 ? (q.answer + 1) % q.opts.length : q.answer); Clinic.next(); });
+  const s = Clinic.session;
+  assert.strictEqual(s.done, true);
+  assert.strictEqual(s.right, 3);
+  assert.strictEqual(s.missed.length, 2);
+  assert.strictEqual(JSON.stringify(Store.state.words), words);
+  assert.strictEqual(Rewards.balance("samosa"), 1);
+  assert.strictEqual(Rewards.balance("bhajiya"), 0);
+  assert.strictEqual(Store.daysThisMonth(), 1);
+  assert.strictEqual(Clinic.attempts().length, 5);
+  assert.strictEqual(Clinic.status(), "learning");
+  delete ctx.location; delete ctx.App;
+  Store.load();
+});
+
+test("clinic: leaving halfway keeps the answers so far and pays nothing", () => {
+  Store.load();
+  ctx.location = { hash: "" };
+  ctx.App = { render() {} };
+  Clinic.start(5);
+  Clinic.pick(0); Clinic.next(); Clinic.pick(0); Clinic.next();
+  Clinic.session = null;
+  assert.strictEqual(Clinic.attempts().length, 2);
+  assert.strictEqual(Rewards.balance("samosa"), 0);
+  delete ctx.location; delete ctx.App;
+  Store.load();
+});
+
+test("clinic: status needs ten answers, and time alone never makes it worse", () => {
+  Store.load();
+  const n = Clinic.drillable()[0];
+  const t0 = Date.UTC(2026, 11, 1);
+  assert.strictEqual(Clinic.status(), "not started");
+  for (let i = 0; i < 10; i++) Clinic.record(n, "ending", i !== 0, t0 + i);
+  assert.strictEqual(Clinic.status(), "solid");
+  assert.strictEqual(Clinic.checkupDue(t0 + 2 * DAY), false);
+  assert.strictEqual(Clinic.status(), "solid");
+  assert.strictEqual(Clinic.checkupDue(t0 + 60 * DAY), true, "a check-up instead");
+  for (let i = 0; i < 4; i++) Clinic.record(n, "ending", false, t0 + 20 + i);
+  assert.strictEqual(Clinic.status(), "shaky");
+  Store.load();
+});
+
+test("clinic: two phones' progress merges without losing attempts; old saves load empty", () => {
+  Store.load();
+  const n = Clinic.drillable()[0], m = Clinic.drillable()[1];
+  const a = Store.blank(), b = Store.blank();
+  Store.state = a; Clinic.record(n, "ending", true, 1000);
+  Store.state = b; Clinic.record(m, "spot", false, 2000); Clinic.record(n, "phrase", false, 3000);
+  const out = Store.merge(a, b);
+  assert.strictEqual(out.clinic.points["noun-gender"].attempts.length, 3);
+  assert.strictEqual(out.clinic.nouns[n.hi].t, 3000, "newer record wins");
+  assert.ok(out.clinic.nouns[m.hi]);
+  const old = Store.merge(Object.assign(Store.blank(), { clinic: undefined }), { v: 1, words: {} });
+  assert.deepStrictEqual(plain(old.clinic), { nouns: {}, points: {} });
+  // Attempts stay capped so the synced state stays small.
+  Store.state = Store.blank();
+  for (let i = 0; i < 50; i++) Clinic.record(n, "ending", true, 5000 + i);
+  assert.strictEqual(Store.merge(Store.state, Store.state).clinic.points["noun-gender"].attempts.length, 30);
+  Store.load();
+});
+
+test("clinic: romanisation and the gender tag follow his setting", () => {
+  Store.load();
+  ctx.UI = { icon: () => "", esc: (x) => String(x) };
+  ctx.Sound = Object.assign({}, Sound, { switches: () => "", notes: () => "" });
+  ctx.location = { hash: "" }; ctx.App = { render() {} };
+  Clinic.start(5);
+  const rom = Clinic.session.qs.map((q) => q.opts.map((o) => o.rom).filter(Boolean)).flat();
+  assert.ok(!rom.some((r) => Clinic.sessionPage().includes("<small>" + r)));
+  Store.state.settings.roman = true;
+  assert.ok(rom.some((r) => Clinic.sessionPage().includes("<small>" + r)));
+  assert.ok(Clinic.tag("पानी").includes("masculine") && Clinic.tag("पानी").includes("Rule breaker"));
+  assert.ok(!Clinic.tag("पानी").includes("paani"), "the tag never shows romanisation");
+  assert.strictEqual(Clinic.tag("नमस्ते"), "");
+  ["UI", "Sound", "location", "App"].forEach((k) => delete ctx[k]);
+  Store.load();
+});
+
+test("groups: the Grammar sections live in the Grammar tab, not on Home", () => {
+  assert.ok(!Groups.list().some((g) => g.id === "grammar"));
+  assert.strictEqual(Groups.of(SECTIONS.find((s) => s.id === "past-2")).id, "grammar");
 });
 
 console.log(`\n${passed} tests passed`);

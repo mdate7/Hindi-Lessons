@@ -47,7 +47,8 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
 | `js/groups.js` | `SECTION_GROUPS` and `Groups`: Home shows section groups, each opening `#group/<id>`. A new series must be added to a group here, or it shows under "New from Mihir" |
-| `js/clinic-preview.js` | `ClinicPreview`: a temporary try-it preview of the grammar clinic at `#preview/clinic`, with Rohan's feedback (see below) |
+| `js/clinic.js` | `Clinic`: the Grammar tab (`#clinic`), starting with noun gender (see below) |
+| `js/noun-gender.js` | `NOUN_GENDER`: Rohan's 200 checked nouns with adjective phrases; `GENDER_ADJ` for swapping endings |
 | `christmas/` | The shareable link to the Christmas present, with its WhatsApp preview |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
@@ -83,13 +84,19 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
 - **Sharing it:** `christmas/` is the link Mihir sends. It has its own preview picture (`present.jpg`) and goes straight to `#gift`, so the main app link keeps its normal preview.
 
-## Grammar clinic preview (temporary)
+## Tabs
 
-- Rohan tries the plan and says what to change before the real clinic is built. The build spec is `grammar-clinic-spec.md` in the claude.ai project.
-- **Invitation:** `#preview/invite` shows full screen once (`settings.clinicInvited`), when he opens the app on Home. It waits until sync has finished and until the Christmas present has been opened. After that a card stays on Home until he answers. Mihir sees neither; he opens it from the admin screen.
-- **Practising saves nothing:** no words, boxes, snacks or practice days.
-- **His answers** go to `requests` as one `survey` row, like the Listen questions, and are kept in `Store.state.answers["clinic-preview"]` only once the send has worked.
-- **When the real clinic ships,** remove `js/clinic-preview.js`, its CSS block, and its hooks in `app.js`, `views.js`, `index.html`, `sw.js` and the tests.
+Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk (`#talk`), Read (`#news`) and Listen (`#listen`) as segments (`Views.mediaTabs`); the tab opens whichever he used last. Sections in the Grammar group (`js/groups.js`) show in the Grammar tab, not on Home.
+
+## Grammar clinic
+
+- `js/clinic.js`, from Rohan's feature brief. The build spec is `grammar-clinic-spec.md` in the claude.ai project. The first topic is noun gender, from his checked list in `js/noun-gender.js`.
+- **Don't write Hindi for it.** Content comes from Rohan's lists or from Mihir, checked by a fluent speaker. The romanisation in `noun-gender.js` was added for the app and is the one part to double-check.
+- One question at a time; nothing says right or wrong until the set ends, then each miss shows his answer, the correct phrase and a reason.
+- Gender is always asked through an adjective. Wrong options only ever swap the adjective's ending using `GENDER_ADJ`. कलम (both genders) is never drilled.
+- Progress is `Store.state.clinic`: a box per noun and the last 30 attempts per point, merged by `Store.mergeClinic`. It never calls `Store.answer()`, so his words and bhajiyas are untouched. Finishing a set pays a samosa (`Rewards.quizFinished`).
+- Status comes from the last 10 attempts. Time never lowers it; a "check-up" card shows on Home instead when nouns are due or it's been 14 days.
+- Nouns on the list show their gender in the Dictionary and the script sheet (`Clinic.tag`), without romanisation.
 
 ## Words
 
@@ -101,7 +108,7 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 
 ## Listen
 
-- The News tab has **Read** (articles, `#news`) and **Listen** (`#listen`). An episode is a 10–24 line two-person chat the tutor writes on a topic Rohan picks, weaving in words he's learning. The phone's Hindi voice reads it line by line (`Speech.speak` with a different pitch per speaker), highlighting the current line. Tapping a speaker's name plays from that line; there are Slow and English toggles.
+- The Practise tab has **Talk**, **Read** (articles, `#news`) and **Listen** (`#listen`). An episode is a 10–24 line two-person chat the tutor writes on a topic Rohan picks, weaving in words he's learning. The phone's Hindi voice reads it line by line (`Speech.speak` with a different pitch per speaker), highlighting the current line. Tapping a speaker's name plays from that line; there are Slow and English toggles.
 - Episodes live in `Store.state.episodes` (newest 30, merged by id like articles). Knowing every word from an episode (5+) pays a mango, once.
 - `QUESTIONS` in `js/listen.js` are one-time questions from Mihir, shown on the Listen screen to a signed-in Rohan until answered. Answers are saved in `Store.state.answers` (so they're asked once across phones), sent as a `requests` row of `kind = 'survey'` (emailed via `notify`), and listed under "Rohan's answers" in the admin screen. Add a new key to ask something else.
 

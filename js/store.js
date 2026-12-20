@@ -19,9 +19,8 @@ const Store = {
       name: "Rohan",
       // listen/speak are Rohan's sound switches, for practising somewhere busy
       // (the tube): Listen off = no audio; Speak off = no microphone.
-      // soundTip records that he's seen the one-off tip explaining them;
-      // clinicInvited, that he's had the grammar clinic invitation.
-      settings: { roman: false, rate: 0.85, theme: "system", listen: true, speak: true, soundTip: false, clinicInvited: false, lastSection: null, t: 0 },
+      // soundTip records that he's seen the one-off tip explaining them.
+      settings: { roman: false, rate: 0.85, theme: "system", listen: true, speak: true, soundTip: false, lastSection: null, t: 0 },
       words: {},
       days: [],
       // Snacks (Phase 2). Earned counters only ever go up; milestones record
@@ -36,6 +35,8 @@ const Store = {
       wotd: null,     // today's word of the day {date, hi, example, revealed, t}
       wotdHistory: [], // [{date, hi}], so words of the day don't repeat
       imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
+      // Grammar clinic (clinic.js): gender boxes by noun, and recent attempts by point.
+      clinic: { nouns: {}, points: {} },
       t: 0
     };
   },
@@ -74,6 +75,7 @@ const Store = {
         this.state.episodes = saved.episodes || {};
         this.state.answers = saved.answers || {};
         this.state.imports = saved.imports || {};
+        this.state.clinic = this.mergeClinic(null, saved.clinic);
       }
     } catch (e) { /* a corrupt save starts fresh rather than blanking the app */ }
     return this.state;
@@ -198,11 +200,27 @@ const Store = {
     out.answers = this.mergeById(local.answers, remote.answers);
     // So an audit added on one phone isn't added again on another.
     out.imports = this.mergeById(local.imports, remote.imports);
+    out.clinic = this.mergeClinic(local.clinic, remote.clinic);
     if (typeof Wotd !== "undefined") {
       out.wotd = Wotd.merge(local.wotd, remote.wotd);
       out.wotdHistory = Wotd.mergeHistory(local.wotdHistory, remote.wotdHistory);
     }
     return out;
+  },
+
+  // Clinic progress from two phones: each noun's newer record wins; attempts
+  // are joined by id, so two phones practising the same day both count.
+  mergeClinic(a, b) {
+    a = a || {}; b = b || {};
+    const nouns = this.mergeById(a.nouns, b.nouns);
+    const points = {};
+    for (const id of new Set([...Object.keys(a.points || {}), ...Object.keys(b.points || {})])) {
+      const pa = (a.points || {})[id] || {}, pb = (b.points || {})[id] || {};
+      const byId = new Map();
+      for (const x of [...(pa.attempts || []), ...(pb.attempts || [])]) if (x && x.id) byId.set(x.id, x);
+      points[id] = { attempts: [...byId.values()].sort((x, y) => x.at - y.at).slice(-30), t: Math.max(pa.t || 0, pb.t || 0) };
+    }
+    return { nouns, points };
   },
 
   // Records keyed by id, each with a `t` last-changed time; the newer one wins.
