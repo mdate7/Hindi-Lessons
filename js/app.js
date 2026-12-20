@@ -11,6 +11,7 @@ const App = {
       case "home": return Views.home();
       case "welcome": case "birthday": return Welcome.render();
       case "gift": return Gift.render(r.arg);
+      case "preview": return ClinicPreview.render(r.arg);
       case "section": return Views.sectionPage(r.arg);
       case "learn": return Views.learnCard(r.arg);
       case "quiz": return Quiz.render();
@@ -41,6 +42,7 @@ const App = {
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
     // Full screen for the present itself, not for its sign-in or loading notes.
     document.body.classList.toggle("is-gift", !!el.querySelector(".gift"));
+    document.body.classList.toggle("is-preview", r.name === "preview" && ClinicPreview.fullScreen(r.arg));
     if (welcome) Welcome.wire();
     const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", listen: "news", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
@@ -117,6 +119,11 @@ const App = {
         .then(() => { UI.toast("Thanks! Sent to Mihir."); this.render(true); })
         .catch(() => UI.toast("Couldn’t send that. Try again later."));
     });
+    const previewForm = document.getElementById("preview-form");
+    if (previewForm) {
+      document.getElementById("preview-text").addEventListener("input", (e) => { ClinicPreview.form.text = e.target.value; });
+      previewForm.addEventListener("submit", (e) => { e.preventDefault(); this.sendPreview(); });
+    }
     const syncForm = document.getElementById("sync-form");
     if (syncForm) syncForm.addEventListener("submit", (e) => { e.preventDefault(); this.syncSubmit(); });
     document.querySelectorAll("select[data-act], input[type=checkbox][data-act]").forEach((el) => {
@@ -259,6 +266,15 @@ const App = {
       case "gift-wheel": Gift.show("wheel"); break;
       case "gift-spin": Gift.spin(); break;
       case "gift-keep": Gift.keep(); break;
+      case "preview-place": ClinicPreview.place = el.dataset.v; this.render(true); break;
+      case "preview-start": ClinicPreview.startQuiz(); break;
+      case "preview-pick": ClinicPreview.pick(Number(el.dataset.i)); this.render(true); this.refocus(`[data-act="preview-pick"][data-i="${el.dataset.i}"]`); break;
+      case "preview-next": ClinicPreview.next(); this.render(); break;
+      case "preview-where": case "preview-verdict":
+        ClinicPreview.form[name.slice(8)] = el.dataset.v;
+        this.render(true);
+        this.refocus(`[data-act="${name}"][data-v="${el.dataset.v}"]`);
+        break;
       case "idea-vote": Ideas.vote(el.dataset.id).then(() => this.render(true)).catch((e) => UI.toast(e.message)); break;
       case "admin-fulfil": Admin.fulfil(el.dataset.id).then(() => { UI.toast("Marked as done"); this.render(true); }).catch((e) => UI.toast(e.message)); break;
       case "sync-out": Sync.signOut().then(() => this.render()); break;
@@ -357,6 +373,17 @@ const App = {
 
   scrollChat() { window.scrollTo(0, document.body.scrollHeight); },
 
+  // Re-rendering drops keyboard focus; put it back on the button just used.
+  refocus(selector) { const el = document.querySelector(selector); if (el) el.focus({ preventScroll: true }); },
+
+  async sendPreview() {
+    const p = ClinicPreview.send();
+    this.render(true); // shows "Sending…"
+    try { await p; UI.toast("Sent to Mihir"); }
+    catch (e) { ClinicPreview.form.error = e.message; }
+    if (this.route().name === "preview") this.render(true);
+  },
+
   async ask(btn) {
     const q = document.getElementById("ask-q").value.trim();
     const out = document.getElementById("ask-answer");
@@ -432,7 +459,9 @@ const App = {
       const el = e.target.closest("button[data-act]");
       if (el && !el.disabled) this.act(el.dataset.act, el);
     });
+    let moved = false; // has he gone anywhere since opening the app?
     window.addEventListener("hashchange", () => {
+      moved = true;
       UI.closeSheet();
       if (Listen.player.playing && location.hash !== "#listen/" + Listen.player.id) Listen.stop();
       this.render();
@@ -451,6 +480,9 @@ const App = {
     }
     // Snacks for anything learned before Phase 2 arrived.
     Rewards.announce(Rewards.check());
+    // After sync, so it knows what he's already seen on another phone.
+    ClinicPreview.maybeInvite(() => !moved && this.route().name === "home" && document.getElementById("sheet").hidden)
+      .catch((e) => console.warn("invite", e));
     // Chrome offers "install" through this event; keep it for the welcome's button.
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();

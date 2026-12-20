@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/clinic-preview.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, ClinicPreview, CLINIC_QUESTIONS, CLINIC_RULE_BREAKERS } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -543,6 +543,55 @@ test("admin: Rohan's balance is what he earned minus his own redemptions", () =>
   assert.strictEqual(v, 250);
   assert.ok(Rewards.canAfford(PRIZES[0], v) && !Rewards.canAfford(PRIZES[1], v));
   assert.strictEqual(Rewards.toGo(PRIZES[1], v), "3 more dosas");
+});
+
+test("clinic preview: every question has one right answer, and the wrong ones are wrong", () => {
+  // Masculine and feminine phrases from Rohan's checked list, used in the preview.
+  const good = new Set(["अच्छा मौसम", "ठंडी चाय", "ठंडा पानी", "ठंडा दूध", "ठंडी हवा", "बड़ा शहर", "लंबी सड़क", "नई किताब", "अच्छी जगह", "लंबी परीक्षा", "लंबा दिन", "लंबी रात"]);
+  assert.strictEqual(CLINIC_QUESTIONS.length, 5);
+  for (const q of CLINIC_QUESTIONS) {
+    assert.ok(good.has(q.right), q.right);
+    const full = q.opts.map(([hi]) => (q.hi ? q.hi.replace("___", hi) : hi));
+    if (q.spot) {
+      full.forEach((p, i) => assert.strictEqual(good.has(p), i !== q.answer, p));
+    } else {
+      assert.strictEqual(full[q.answer], q.right);
+      // Another correct phrase is fine as a wrong answer: it means something else.
+      full.forEach((p, i) => { if (i !== q.answer) assert.notStrictEqual(p, q.right); });
+    }
+    q.opts.forEach(([hi, rom]) => assert.ok(Script.isHindi(hi) && rom));
+  }
+  assert.strictEqual(CLINIC_RULE_BREAKERS.m.length + CLINIC_RULE_BREAKERS.f.length, 16);
+});
+
+test("clinic preview: practising changes no words, snacks or practice days", () => {
+  Store.load();
+  ctx.location = { hash: "" };
+  const before = JSON.stringify(Store.state);
+  ClinicPreview.startQuiz();
+  CLINIC_QUESTIONS.forEach((q, i) => { ClinicPreview.next(); ClinicPreview.pick(i < 2 ? (q.answer + 1) % q.opts.length : q.answer); ClinicPreview.next(); });
+  assert.strictEqual(ClinicPreview.quiz.done, true);
+  assert.strictEqual(ClinicPreview.missed().length, 2);
+  assert.strictEqual(JSON.stringify(Store.state), before);
+  delete ctx.location;
+});
+
+test("clinic preview: romanisation shows only when his setting says so", () => {
+  Store.load();
+  ctx.UI = { icon: () => "", esc: (x) => String(x) };
+  ClinicPreview.quiz = null;
+  assert.ok(!ClinicPreview.practice().includes("mausam"));
+  Store.state.settings.roman = true;
+  assert.ok(ClinicPreview.practice().includes("mausam"));
+  delete ctx.UI;
+  Store.load();
+});
+
+test("clinic preview: his longest answer still fits the requests table", () => {
+  ClinicPreview.form = { where: "words", verdict: "yes", text: "x".repeat(900), busy: false, error: null };
+  assert.ok(ClinicPreview.summary().length <= 500);
+  ClinicPreview.form = { where: "tab", verdict: "nearly", text: " More tenses ", busy: false, error: null };
+  assert.strictEqual(ClinicPreview.summary(), "Grammar clinic: Nearly. Where: Its own tab. “More tenses”");
 });
 
 console.log(`\n${passed} tests passed`);

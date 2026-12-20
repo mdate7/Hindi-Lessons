@@ -46,6 +46,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
+| `js/clinic-preview.js` | `ClinicPreview`: a temporary try-it preview of the grammar clinic at `#preview/clinic`, with Rohan's feedback (see below) |
 | `christmas/` | The shareable link to the Christmas present, with its WhatsApp preview |
 | `js/app.js` | Hash router and start-up |
 | `supabase/migrations/` | SQL for Mihir to review and run with `supabase db push` |
@@ -80,6 +81,14 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - **The server decides.** `gift_play` picks the result and stores it in `gift_plays`; the wheel only acts it out. The app passes how many spins it knows about, so a retry after a lost reply never spins again. The payout is recorded as `mangoPaid["gift:christmas-2026"]`.
 - **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
 - **Sharing it:** `christmas/` is the link Mihir sends. It has its own preview picture (`present.jpg`) and goes straight to `#gift`, so the main app link keeps its normal preview.
+
+## Grammar clinic preview (temporary)
+
+- Rohan tries the plan and says what to change before the real clinic is built. The build spec is `grammar-clinic-spec.md` in the claude.ai project.
+- **Invitation:** `#preview/invite` shows full screen once (`settings.clinicInvited`), when he opens the app on Home. It waits until sync has finished and until the Christmas present has been opened. After that a card stays on Home until he answers. Mihir sees neither; he opens it from the admin screen.
+- **Practising saves nothing:** no words, boxes, snacks or practice days.
+- **His answers** go to `requests` as one `survey` row, like the Listen questions, and are kept in `Store.state.answers["clinic-preview"]` only once the send has worked.
+- **When the real clinic ships,** remove `js/clinic-preview.js`, its CSS block, and its hooks in `app.js`, `views.js`, `index.html`, `sw.js` and the tests.
 
 ## Words
 
