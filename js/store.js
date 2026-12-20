@@ -21,7 +21,7 @@ const Store = {
       // (the tube): Listen off = no audio; Speak off = no microphone.
       // soundTip records that he's seen the one-off tip explaining them;
       // clinicInvited, that he's had the grammar clinic invitation.
-      settings: { roman: false, rate: 0.85, theme: "system", listen: true, speak: true, soundTip: false, clinicInvited: false, t: 0 },
+      settings: { roman: false, rate: 0.85, theme: "system", listen: true, speak: true, soundTip: false, clinicInvited: false, lastSection: null, t: 0 },
       words: {},
       days: [],
       // Snacks (Phase 2). Earned counters only ever go up; milestones record

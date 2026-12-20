@@ -13,6 +13,7 @@ const App = {
       case "gift": return Gift.render(r.arg);
       case "preview": return ClinicPreview.render(r.arg);
       case "section": return Views.sectionPage(r.arg);
+      case "group": return Views.groupPage(r.arg);
       case "learn": return Views.learnCard(r.arg);
       case "quiz": return Quiz.render();
       case "words": return Views.wordsPage(r.arg);
@@ -38,13 +39,15 @@ const App = {
     const welcome = r.name === "welcome" || r.name === "birthday";
     document.body.classList.toggle("is-welcome", welcome);
     if (r.name !== "gift" && Gift.screen) Gift.reset();
+    // Remembered for "Carry on with" on Home.
+    if (r.name === "section" && Views.section(r.arg) && Store.state.settings.lastSection !== r.arg) Store.setSetting("lastSection", r.arg);
     document.body.classList.toggle("listen-off", !Sound.listen());
     try { el.innerHTML = this.view(r); } catch (e) { console.error(e); el.innerHTML = Views.notFound(); }
     // Full screen for the present itself, not for its sign-in or loading notes.
     document.body.classList.toggle("is-gift", !!el.querySelector(".gift"));
     document.body.classList.toggle("is-preview", r.name === "preview" && ClinicPreview.fullScreen(r.arg));
     if (welcome) Welcome.wire();
-    const tab = { home: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", listen: "news", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
+    const tab = { home: "home", group: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", listen: "news", talk: "talk", news: "news", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
     window.scrollTo(0, keepScroll ? y : 0);
     if (r.name === "quiz") Quiz.afterRender();

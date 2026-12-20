@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/clinic-preview.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/clinic-preview.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, ClinicPreview, CLINIC_QUESTIONS, CLINIC_RULE_BREAKERS } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, ClinicPreview, CLINIC_QUESTIONS, CLINIC_RULE_BREAKERS } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -592,6 +592,44 @@ test("clinic preview: his longest answer still fits the requests table", () => {
   assert.ok(ClinicPreview.summary().length <= 500);
   ClinicPreview.form = { where: "tab", verdict: "nearly", text: " More tenses ", busy: false, error: null };
   assert.strictEqual(ClinicPreview.summary(), "Grammar clinic: Nearly. Where: Its own tab. “More tenses”");
+});
+
+test("groups: every built-in section is in exactly one group, levels with their series", () => {
+  const ids = SECTION_GROUPS.flatMap((g) => g.series);
+  assert.strictEqual(new Set(ids).size, ids.length, "no series is in two groups");
+  for (const s of SECTIONS.filter((x) => !x.live)) assert.notStrictEqual(Groups.of(s).id, "new", "no group: " + s.id);
+  const people = Groups.get("people");
+  const family = Groups.series(people).find((r) => r.key === "family");
+  assert.deepStrictEqual(plain(family.levels.map((s) => s.id)), ["family", "family-2"]);
+  assert.strictEqual(Groups.sections(Groups.get("script")).every((s) => s.script), true);
+  assert.ok(!Groups.list().some((g) => g.id === "new"), "no empty New group");
+  for (const g of SECTION_GROUPS) for (const k of g.series) assert.ok(SECTIONS.some((s) => Levels.series(s) === k), "unknown series " + k);
+});
+
+test("groups: a published next level joins its series; a new series goes in New from Mihir", () => {
+  const before = SECTIONS.length;
+  const items = (p) => [1, 2, 3, 4, 5].map((n) => ({ hi: p + "नमूना" + "क".repeat(n), rom: "x" + n, en: "x" + n }));
+  LiveSections.apply([
+    { id: "colours-2", kind: "word", hi: "रंग २", en: "Colours 2", series: "colours", level: 2, items: items("र") },
+    { id: "sports", kind: "word", hi: "खेल", en: "Sports", level: 1, items: items("ख") }
+  ]);
+  assert.strictEqual(Groups.of(SECTIONS.find((s) => s.id === "colours-2")).id, "everyday");
+  assert.strictEqual(Groups.of(SECTIONS.find((s) => s.id === "sports")).id, "new");
+  assert.strictEqual(Groups.list()[0].id, "new");
+  LiveSections.remove();
+  assert.strictEqual(SECTIONS.length, before);
+});
+
+test("groups: Carry on shows the last section he opened until it's all known", () => {
+  Store.load();
+  assert.strictEqual(Groups.carryOn(), null);
+  Store.state.settings.lastSection = "colours";
+  assert.strictEqual(Groups.carryOn().s.id, "colours");
+  ITEMS.filter((i) => i.section === "colours").forEach((i) => Store.markKnown(i));
+  assert.strictEqual(Groups.carryOn(), null);
+  Store.state.settings.lastSection = "vowels";
+  assert.strictEqual(Groups.carryOn(), null, "not for the script refresher");
+  Store.load();
 });
 
 console.log(`\n${passed} tests passed`);
