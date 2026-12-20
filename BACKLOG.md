@@ -39,8 +39,8 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [x] Group the sections on Home, with "Carry on with"
 
 - [x] Try-it preview in the app, with a one-time invitation, a Home card and feedback to Mihir
-- [ ] Read Rohan's feedback and update the spec
-- [ ] The clinic, starting with noun gender
+- [x] Read Rohan's feedback and update the spec (own tab; Talk and News become Practise)
+- [x] The clinic, starting with noun gender, and gender shown in Words
 - [ ] Romanisation setting: Never, When I ask or Always
 - [ ] Grammar points, roadmap and "Suggested next"
 - [ ] Typed answers, with spelling slips told apart from grammar mistakes
