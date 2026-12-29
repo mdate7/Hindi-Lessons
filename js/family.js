@@ -305,6 +305,88 @@ const Family = {
     return { parents, partners, kids, siblings, cousins, you };
   },
 
+  // ---- sentences about someone, in Hindi ----
+
+  FACTS: 10, // each; the whole state uploads on every save
+  // Prompts, not Hindi: writing it is the point.
+  IDEAS: ["Where do they live?", "What do they do?", "What do they like?", "What are they like?"],
+  fact: null, // the one being written: {pid, id, text, busy, res, error}
+
+  facts(p) { return Array.isArray(p.facts) ? p.facts : []; },
+
+  // f: {id?, hi, en?}. An id changes that one.
+  saveFact(pid, f) {
+    const p = this.get(pid);
+    const hi = this.clean(f.hi, 200);
+    if (!p || !hi) return false;
+    const list = this.facts(p).slice();
+    const at = list.findIndex((x) => x.id === f.id);
+    const row = { id: at >= 0 ? f.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 5), hi, en: this.clean(f.en, 200) };
+    if (at >= 0) list[at] = row; else if (list.length < this.FACTS) list.push(row); else return false;
+    Store.practised(Date.now());
+    this.save(Object.assign({}, p, { facts: list }));
+    return true;
+  },
+  removeFact(pid, id) {
+    const p = this.get(pid);
+    if (p) this.save(Object.assign({}, p, { facts: this.facts(p).filter((x) => x.id !== id) }));
+  },
+
+  // The tutor's `chat` action already checks a sentence and turns English
+  // letters into Devanagari, so this borrows it and leaves its reply unused.
+  // It's told how they're related (for he/she endings), not their name.
+  async checkFact() {
+    const F = this.fact;
+    const p = this.get(F.pid);
+    F.busy = true; F.res = null; F.error = "";
+    this.openFact();
+    try {
+      const sex = this.sexOf(p) === "f" ? "a woman" : "a man";
+      const how = p.rel ? this.rel(p.rel).how : `${this.linkInfo(p.link).label} of a relative`;
+      const out = await AI.call("chat", {
+        scenario: { title: "Talking about family", partner: "a friend", persona: "", setup: `Rohan is telling a friend one thing about a relative (${sex}: ${how}). He may write in Hindi, in Hindi with English letters, or in English. Keep his meaning, and don't add anything to it.` },
+        messages: [{ from: "me", hi: F.text }]
+      });
+      const c = out.correction || {};
+      const better = this.clean(c.better_hi, 200);
+      F.res = c.kind && c.kind !== "none" && better ? { kind: c.kind, hi: better, rom: String(c.better_rom || ""), en: this.clean(c.better_en, 200), why: String(c.explanation || "") } : { kind: "none" };
+    } catch (e) { F.error = e.message; }
+    F.busy = false;
+    // He may have closed the sheet, or started another, while it was thinking.
+    if (this.fact === F && !document.getElementById("sheet").hidden && document.getElementById("fact-text")) this.openFact();
+  },
+
+  openFact() {
+    const F = this.fact;
+    const p = this.get(F.pid);
+    const r = F.res;
+    const can = AI.available();
+    const btn = (act, label, cls) => `<button type="button" class="btn ${cls || ""}" data-act="family-fact-${act}">${label}</button>`;
+    let foot = `<div class="row row--stack">${can ? btn("check", "Check it with the tutor") : ""}${btn("save", can ? "Save without checking" : "Save", can ? "btn--ghost" : "")}</div>${can ? "" : `<p class="muted small">Sign in (Settings) and the tutor can check it for you.</p>`}`;
+    if (F.busy) foot = `<p class="muted" role="status">The tutor’s having a look…</p>`;
+    else if (r && r.kind === "none") foot = `<div class="panel" role="status"><p><b>That reads fine.</b></p></div>${btn("save", "Save")}`;
+    else if (r) {
+      foot = `<div class="panel stack" role="status"><p><b>${r.kind === "script" ? "In Devanagari" : "Nearly. Try this"}</b></p><p class="fact-hi" lang="hi">${UI.esc(r.hi)}</p>
+        ${r.rom && (Store.state.settings.roman || r.kind === "script") ? `<p class="muted">${UI.esc(r.rom)}</p>` : ""}${r.en ? `<p class="muted">${UI.esc(r.en)}</p>` : ""}${r.why ? `<p>${UI.esc(r.why)}</p>` : ""}</div>
+        <div class="row row--stack">${btn("use", "Use this one")}${btn("save", "Keep mine", "btn--ghost")}</div>`;
+    }
+    UI.openSheet(`<div class="stack family-form"><h2 class="sheet-title">About ${UI.esc(p.name)}</h2>
+      <label>One thing about them, in Hindi<textarea id="fact-text" rows="2" maxlength="200" lang="hi" ${F.busy ? "disabled" : ""}>${UI.esc(F.text)}</textarea></label>
+      ${r || F.busy ? "" : `<p class="muted small">${can ? "English letters are fine too. " : ""}Some ideas: ${this.IDEAS.join(" ")}</p>`}
+      ${F.error ? `<p class="error" role="alert">${UI.esc(F.error)}</p>` : ""}${foot}</div>`, `About ${p.name}`);
+    const box = document.getElementById("fact-text");
+    // Changing it means the tutor's answer is about something else.
+    box.addEventListener("input", () => { F.text = box.value; if (F.res) { F.res = null; const at = box.selectionStart; this.openFact(); const b = document.getElementById("fact-text"); b.focus(); b.setSelectionRange(at, at); } });
+  },
+
+  factsHtml(p) {
+    const rows = this.facts(p).map((f) => `<div class="list-row"><span class="list-mid">${/[\u0900-\u097F]/.test(f.hi) ? UI.hi(f.hi, "fact-hi") : `<span class="fact-hi">${UI.esc(f.hi)}</span>`}${f.en ? `<br><small class="muted">${UI.esc(f.en)}</small>` : ""}</span>
+      <button type="button" class="btn btn--sm btn--quiet" data-act="family-fact-edit" data-id="${UI.esc(p.id)}" data-v="${UI.esc(f.id)}">Change</button></div>`).join("");
+    const full = this.facts(p).length >= this.FACTS;
+    return `<h2 class="h-section">About ${UI.esc(p.name)}</h2>${rows ? `<div class="list family-people">${rows}</div>` : ""}
+      ${full ? "" : `<button type="button" class="btn btn--ghost" data-act="family-fact-new" data-id="${UI.esc(p.id)}">${rows ? "Add another sentence" : "Write a sentence in Hindi"}</button>`}`;
+  },
+
   tab: null,    // which tree is showing
   law: null,    // wife | husb, inside In-laws
   adding: null, // {step: who | rel | word, name, group, rel, opts, picked, id}
@@ -329,7 +411,7 @@ const Family = {
     const id = p.id || `${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     const old = this.all()[id] || { added: now };
     const now2 = { id, name: this.clean(p.name), rel: p.rel || "", say: this.clean(p.say), added: old.added, t: now };
-    for (const k of ["of", "link", "sex", "as"]) { const v = k in p ? p[k] : old[k]; if (v) now2[k] = v; }
+    for (const k of ["of", "link", "sex", "as", "facts"]) { const v = k in p ? p[k] : old[k]; if (v) now2[k] = v; }
     this.all()[id] = now2;
     Store.save();
     return id;
@@ -460,6 +542,31 @@ const Family = {
       case "done": this.keepSay(); if (A.rel) this.show(A.rel); this.adding = null; location.hash = "#family"; break;
       case "again": this.keepSay(); this.adding = null; App.render(); break;
       case "zoom": FamilyMap.big = !FamilyMap.big; App.render(true); FamilyMap.centre(); App.refocus('[data-act="family-zoom"]'); break;
+      case "fact-new":
+        // Closed by accident? His half-written sentence is still there.
+        if (!(this.fact && this.fact.pid === el.dataset.id && !this.fact.id)) this.fact = { pid: el.dataset.id, id: "", text: "", busy: false, res: null, error: "" };
+        this.openFact(); break;
+      case "fact-edit": {
+        const f = this.facts(this.get(el.dataset.id)).find((x) => x.id === el.dataset.v);
+        UI.openSheet(`<div class="stack family-form"><h2 class="sheet-title">Change this sentence</h2><p class="fact-hi">${UI.esc(f.hi)}</p><div class="row row--stack"><button type="button" class="btn" data-act="family-fact-rewrite" data-id="${UI.esc(el.dataset.id)}" data-v="${UI.esc(f.id)}">Rewrite it</button><button type="button" class="btn btn--quiet" data-act="family-fact-remove" data-id="${UI.esc(el.dataset.id)}" data-v="${UI.esc(f.id)}">Remove it</button></div></div>`, "Change this sentence");
+        break;
+      }
+      case "fact-rewrite": {
+        const f = this.facts(this.get(el.dataset.id)).find((x) => x.id === el.dataset.v);
+        this.fact = { pid: el.dataset.id, id: f.id, text: f.hi, busy: false, res: null, error: "" }; this.openFact(); break;
+      }
+      case "fact-remove": this.removeFact(el.dataset.id, el.dataset.v); UI.closeSheet(); UI.toast("Removed"); App.render(true); break;
+      case "fact-check": case "fact-save": case "fact-use": {
+        const F = this.fact;
+        F.text = this.clean(document.getElementById("fact-text").value, 200);
+        if (!F.text) { UI.toast("Write something first"); document.getElementById("fact-text").focus(); break; }
+        if (name === "fact-check") { this.checkFact(); break; }
+        const old = this.facts(this.get(F.pid)).find((x) => x.id === F.id);
+        const use = name === "fact-use" && F.res;
+        this.saveFact(F.pid, use ? { id: F.id, hi: F.res.hi, en: F.res.en } : { id: F.id, hi: F.text, en: old && old.hi === F.text ? old.en : "" });
+        this.fact = null; UI.closeSheet(); UI.toast("Saved"); App.render(true);
+        break;
+      }
       case "spot": this.openSpot(el.dataset.v); break;
       case "edit": this.openEdit(el.dataset.v); break;
       case "remove": {
@@ -656,6 +763,7 @@ const Family = {
       <div class="ft">${parents ? `<div class="ft-pair">${parents}</div>` : ""}
         <div class="ft-pair ft-pair--wrap"><div class="ft-card is-me" aria-current="true">${UI.esc(p.name)}</div>${cards("partners")}${k.partners.length || k.you === "partners" ? "" : add("partner", "Partner")}</div>
         <div class="ft-row">${cards("kids")}${add("child", "Child")}</div></div>
+      ${this.factsHtml(p)}
       <h2 class="h-section">Brothers and sisters</h2><div class="ft-row">${cards("siblings")}${add("sibling", "Add")}</div>
       <h2 class="h-section">Cousins</h2><div class="ft-row">${k.cousins.map((q) => this.personCard(q)).join("")}${add("cousin", "Add")}</div>
     </section>`;
