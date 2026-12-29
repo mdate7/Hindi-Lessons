@@ -48,6 +48,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
 | `js/groups.js` | `SECTION_GROUPS` and `Groups`: Home shows section groups, each opening `#group/<id>`. A new series must be added to a group here, or it shows under "New from Mihir" |
+| `js/family.js` | `FAMILY_WORDS` and `Family`: the family tree at `#family` (`/add`, `/words`, `/play`), see below |
 | `js/clinic.js` | `Clinic`: the Grammar tab (`#clinic`), starting with noun gender (see below) |
 | `js/grammar-points.js` | `GRAMMAR_POINTS`: the other clinic topics (past and ने, present, future, linking words), built from the sentences in their sections |
 | `js/flags.js` | `Flags`: Rohan's "Doesn't look right?" flags on any Hindi, saved on the phone and sent to Mihir as `report` requests |
@@ -117,6 +118,15 @@ Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk 
 - **AI-drafted sections:** when Mihir opens his admin screen, the tutor's `section` action drafts a section for every open section request that hasn't got one (`Drafts.autoDraft`). A next-level request (matched by `Levels.requestKey`) is drafted as the next level of that series, given the earlier levels' lines so it doesn't repeat them. Mihir reviews it at `#admin/<id>`, then **Publish to Rohan** marks the row published and the request shipped with a reply. Published rows load at start-up (`LiveSections.refresh`) and slot in after their series, or before the script refresher. A line another section already teaches is left out; a word-bank word moves into the section. "Take it down" turns a published section back into a draft. Built-in sections stay in `js/data.js`.
 - **Look-ups:** typing a word in the Words search and pressing Enter (or "Ask the tutor for …") calls the tutor's `word` action. The look-up is logged as a `requests` row with `kind = 'word'` (no email); Mihir sees these in his admin screen, and they're kept out of Rohan's Ideas list.
 - **Word of the day:** `Wotd.today()` picks from words Rohan hasn't met yet, stable for the day (hashed from the date), with no repeats for 30 days. An example sentence is fetched from the tutor once a day and kept in `Store.state.wotd`. It's never a notification, just a card on Home.
+
+## Family tree
+
+- Rohan's idea, Dec 2026; opens from both Family sections. He adds a name, says how they're related, picks the Hindi word, then sees them on a tree and can play who's who.
+- **No names or relations of real people in this repo.** They're only in `Store.state.family` (merged by id; a removal keeps a marker without the name). `Family.SUGGEST` offers a few names already used in the app, without saying how they're related.
+- `FAMILY_WORDS` holds the relations; `TREES` says where each one sits. A slot starting with `?` only shows once someone's there. Tests check that every relation has a dictionary entry, a place on a tree and four fair options.
+- **`CLASH`** lists words that could both be right (भैया/भाई, जीजा/बहनोई), so they're never offered against each other.
+- Adding someone doesn't touch his words. Who's who does (`Store.answer`), and pays a samosa like any quiz. It needs four relations.
+- The rarer words are the "More family" topic in `js/wordbank.js`, left out of word of the day. Sources and doubts are in `family-words.md` in the claude.ai project. A younger brother's wife is left out until a fluent speaker confirms the word.
 
 ## Listen
 

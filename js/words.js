@@ -53,9 +53,10 @@ const Wotd = {
   },
 
   // Words Rohan hasn't met yet come first; recent words of the day never repeat.
+  // Family words are left to the family tree, where they come with a person.
   candidates() {
     const recent = new Set((Store.state.wotdHistory || []).slice(-this.NO_REPEAT_DAYS).map((x) => x.hi));
-    const words = DICTIONARY.filter((d) => d.kind === "word" && !recent.has(d.hi));
+    const words = DICTIONARY.filter((d) => d.kind === "word" && d.topic !== "More family" && !recent.has(d.hi));
     const fresh = words.filter((d) => !Store.rec(d.hi));
     return fresh.length ? fresh : words.length ? words : DICTIONARY;
   },

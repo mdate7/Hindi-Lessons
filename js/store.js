@@ -33,6 +33,7 @@ const Store = {
       scenarios: {},  // Rohan's own Talk scenarios, plus practice stats for every scenario
       episodes: {},   // listening episodes the tutor wrote, like articles
       answers: {},    // Rohan's answers to Mihir's one-time questions, by key
+      family: {},     // the people on his family tree, by id (family.js)
       wotd: null,     // today's word of the day {date, hi, example, revealed, t}
       wotdHistory: [], // [{date, hi}], so words of the day don't repeat
       imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
@@ -202,6 +203,7 @@ const Store = {
     out.scenarios = this.mergeById(local.scenarios, remote.scenarios);
     out.episodes = this.mergeById(local.episodes, remote.episodes);
     out.answers = this.mergeById(local.answers, remote.answers);
+    out.family = this.mergeById(local.family, remote.family);
     // So an audit added on one phone isn't added again on another.
     out.imports = this.mergeById(local.imports, remote.imports);
     out.clinic = this.mergeClinic(local.clinic, remote.clinic);

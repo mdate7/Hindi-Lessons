@@ -21,6 +21,7 @@ const CORE_ASSETS = [
   "./js/ai.js",
   "./js/live-sections.js",
   "./js/groups.js",
+  "./js/family.js",
   "./js/prior-learning.js",
   "./js/news.js",
   "./js/talk.js",

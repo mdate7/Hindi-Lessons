@@ -113,6 +113,7 @@ const Views = {
       <div class="topbar">${Groups.of(s).id === "grammar" ? `<a href="#clinic" class="link-back">${UI.icon("back")} Grammar</a>` : `<a href="#group/${Groups.of(s).id}" class="link-back">${UI.icon("back")} ${UI.esc(Groups.of(s).title)}</a>`}</div>
       <h1 class="page-title"><span lang="hi">${UI.esc(s.hi)}</span> · ${UI.esc(s.en)}</h1>
       ${s.script ? "" : `<p class="muted small">Level ${Levels.of(s)}</p>`}
+      ${Levels.series(s) === "family" ? Family.card() : ""}
       <div class="row"><a class="btn" href="#learn/${s.id}">Learn the cards</a><button type="button" class="btn btn--ghost" data-act="quiz-section" data-id="${s.id}">Quiz me</button></div>
       <div class="list">${rows}</div>
       ${this.nextLevelCard(s)}

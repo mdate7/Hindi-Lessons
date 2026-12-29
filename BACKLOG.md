@@ -85,6 +85,11 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 - [ ] Mihir: run the listen migration, redeploy `tutor` and `notify` (see PR #8)
 - [ ] Depending on his answer: real podcast clips (transcribed with a speech-to-text service) alongside episodes
 
+## Family tree
+
+- [x] Rohan adds his own family, works out the Hindi word for each, sees them on a tree and plays who's who (`js/family.js`)
+- [ ] A fluent speaker checks the 39 new words, and the word for a younger brother's wife
+
 ## Later / ideas
 
 - [ ] Play Store version: wrap the PWA as a Trusted Web Activity (Bubblewrap or PWABuilder) on the internal testing track
