@@ -88,6 +88,7 @@ Tick items off in the same PR that ships them. **Next up** is Mihir's priority o
 
 - [x] Rohan adds his own family, works out the Hindi word for each, sees them on a tree and plays who's who (`js/family.js`)
 - [x] Add anyone's partner, children, siblings and cousins, and see everyone in one picture (`js/family-map.js`)
+- [x] Write sentences about each person in Hindi, checked by the tutor
 - [ ] A fluent speaker checks the borrowed words for cousins' families and great-aunts and uncles
 - [ ] A fluent speaker checks the 39 new words, and the word for a younger brother's wife
 

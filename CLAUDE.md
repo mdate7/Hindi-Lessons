@@ -121,6 +121,7 @@ Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk 
 - **Every person has their own page** (`#family/<id>`) where a partner, children, siblings and cousins can be added, as far out as he likes. `Family.derive` works out who that makes them: a relation with its own spot, a borrowed word (`as`), or nothing. **Only add a borrowed word with a source**; otherwise the app says there's no checked word.
 - `Family.kin` works out someone's family from links plus what the relations imply, and only when that can mean one person.
 - `FamilyMap.layout` must place everyone exactly once; a test tries 200 random families. Wide families are drawn sideways.
+- **Sentences about someone** (`facts` on a person) are written in Hindi on their page. The tutor's `chat` action checks them (`Family.checkFact`); it's sent the sentence and the relation, not the name. Without sign-in he can still save.
 - **`CLASH`** lists words that could both be right (भैया/भाई, जीजा/बहनोई), so they're never offered against each other.
 - Adding someone doesn't touch his words. Who's who does (`Store.answer`), and pays a samosa like any quiz. It needs four relations.
 - The rarer words are the "More family" topic in `js/wordbank.js`, left out of word of the day. Sources and doubts are in `family-words.md` in the claude.ai project. A younger brother's wife is left out until a fluent speaker confirms the word.

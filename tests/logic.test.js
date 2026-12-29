@@ -674,6 +674,25 @@ test("family: partners, children, siblings and cousins at every level get the ri
   assert.deepStrictEqual(names(Family.everyone()), ["B", "G"]);
 });
 
+test("family: sentences stay with the person, through edits, and have a limit", () => {
+  const { Family } = ctx;
+  Store.state = Store.blank();
+  const id = Family.save({ name: "A", rel: "bua" });
+  assert.strictEqual(Family.saveFact(id, { hi: "   " }), false);
+  assert.ok(Family.saveFact(id, { hi: " वह  दिल्ली में रहती है। ", en: "She lives in Delhi." }));
+  const f = Family.facts(Family.get(id))[0];
+  assert.strictEqual(f.hi, "वह दिल्ली में रहती है।");
+  Family.save({ id, name: "B", rel: "bua", say: "" }); // changing the name keeps them
+  assert.strictEqual(Family.facts(Family.get(id)).length, 1);
+  Family.saveFact(id, { id: f.id, hi: "नया" });
+  assert.deepStrictEqual(plain(Family.facts(Family.get(id)).map((x) => x.hi)), ["नया"]);
+  for (let i = 0; i < 20; i++) Family.saveFact(id, { hi: "x" + i });
+  assert.strictEqual(Family.facts(Family.get(id)).length, Family.FACTS);
+  Family.removeFact(id, f.id);
+  assert.ok(!Family.facts(Family.get(id)).some((x) => x.id === f.id));
+  Store.load();
+});
+
 test("family map: everyone appears exactly once, nobody overlaps, whatever is missing", () => {
   const { Family } = ctx;
   const code = fs.readFileSync(path.join(__dirname, "../js/family-map.js"), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
