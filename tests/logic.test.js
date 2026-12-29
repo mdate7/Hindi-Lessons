@@ -538,6 +538,41 @@ test("gift: dosas are paid once, only when it's settled, and never in a preview"
   assert.ok(Gift.isChristmas(new Date(2026, 11, 25, 9)) && !Gift.isOpenDay(new Date(2026, 11, 24, 23)));
 });
 
+test("new year: snacks are only hidden, new ones still show, and everything comes back", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../js/newyear.js"), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
+  vm.runInContext(code, ctx, { filename: "js/newyear.js" });
+  const { NewYear } = ctx;
+  const on = (m, d, h) => new Date(m === 12 ? 2026 : 2027, m - 1, d, h || 0).getTime();
+  assert.deepStrictEqual([on(12, 31, 23), on(1, 1), on(1, 2, 23), on(1, 3), on(2, 1)].map((t) => NewYear.phase(t)), ["notice", "gone", "gone", "back", "over"]);
+  Store.state = Store.blank();
+  Store.state.snacks.earned.dosa = 3;
+  const today = Store.today;
+  const at = (t) => { Store.today = (n) => today.call(Store, n || t); };
+  try {
+    at(on(12, 31, 23)); NewYear.ready = true; NewYear.tick();
+    assert.strictEqual(Rewards.balance("dosa"), 3);
+    assert.strictEqual(NewYear.due(), null);
+    at(on(1, 1));
+    assert.strictEqual(Rewards.balanceValue(), 0, "empty even before the first look");
+    NewYear.tick();
+    assert.strictEqual(NewYear.due(), "gone");
+    Rewards.quizFinished(5);
+    NewYear.tick();
+    assert.strictEqual(Rewards.balanceValue(), 1, "a samosa earned on the 1st shows");
+    assert.strictEqual(Rewards.realBalance(), 301);
+    assert.ok(!Rewards.canAfford(PRIZES[0]));
+    const other = Store.blank(); other.newYear = { at: 5, held: 300, goneSeen: true };
+    const m = Store.merge(Store.state, other).newYear;
+    assert.ok(m.at === 5 && m.goneSeen, "the earlier look wins, seen anywhere is seen");
+    at(on(1, 3));
+    assert.strictEqual(Rewards.balanceValue(), 301);
+    assert.strictEqual(Store.state.snacks.earned.dosa, 3);
+    assert.strictEqual(NewYear.due(), "back");
+    Store.state.newYear.backSeen = true;
+    assert.strictEqual(NewYear.due(), null);
+  } finally { Store.today = today; NewYear.ready = false; Store.load(); }
+});
+
 test("admin: Rohan's balance is what he earned minus his own redemptions", () => {
   const t = { user_id: "r", snacks: { v: 2, earned: { dosa: 3, mango: 2 }, spent: { dosa: 0 } } };
   Admin.redemptions = [{ user_id: "r", cost: { dosa: 1 } }, { user_id: "mihir", cost: { dosa: 5 } }];

@@ -30,6 +30,7 @@ const CORE_ASSETS = [
   "./js/views.js",
   "./js/welcome.js",
   "./js/gift.js",
+  "./js/newyear.js",
   "./js/noun-gender.js",
   "./js/grammar-points.js",
   "./js/clinic.js",

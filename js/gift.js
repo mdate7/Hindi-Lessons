@@ -229,9 +229,10 @@ const Gift = {
       2: [[110, 88, 5], [190, 126, 5]],
       4: [[95, 92, 4.2], [200, 86, 4.2], [100, 140, 4.2], [208, 135, 4.2]],
       8: [[150, 66], [105, 90], [197, 88], [66, 120], [150, 116], [234, 118], [106, 150], [196, 148]].map(([x, y]) => [x, y, 3.3])
-    }[n];
+    };
+    const at = spots[n] || spots[8].slice(0, n);
     const dosa = UI.snack("dosa", 32).replace(/<\/?svg[^>]*>/g, "").replace(/stroke-width="[^"]*"/g, 'stroke-width="0.9"');
-    return `<svg class="gift-plate" viewBox="0 0 300 206" role="img" aria-label="${n} ${n === 1 ? "dosa" : "dosas"} on a plate"><ellipse class="g-rim" cx="150" cy="134" rx="142" ry="68"/><ellipse class="g-plate" cx="150" cy="129" rx="126" ry="57"/>${spots.map(([x, y, s]) => `<g transform="translate(${x - 16 * s} ${y - 16 * s}) scale(${s})">${dosa}</g>`).join("")}</svg>`;
+    return `<svg class="gift-plate" viewBox="0 0 300 206" role="img" aria-label="${n} ${n === 1 ? "dosa" : "dosas"} on a plate"><ellipse class="g-rim" cx="150" cy="134" rx="142" ry="68"/><ellipse class="g-plate" cx="150" cy="129" rx="126" ry="57"/>${at.map(([x, y, s]) => `<g transform="translate(${x - 16 * s} ${y - 16 * s}) scale(${s})">${dosa}</g>`).join("")}</svg>`;
   },
 
   wheelArt() {
