@@ -101,11 +101,10 @@ const NewYear = {
   },
 
   gone(v) {
-    const one = Math.floor(v / 100) === 1;
     const say = v
-      ? `It’s past midnight, so your <b>${this.amount(v)}</b> ${one ? "has" : "have"} expired.<br>Rules are rules.`
+      ? "Unlucky Bob, 2026 is over so your prizes are expired now as you didn’t use them before the end of the year.<br><br>On the bright side, you can start earning new ones straight away."
       : "A new year and a fresh tiffin to fill.";
-    return `${Gift.lanterns()}${this.title("नया साल मुबारक", `Happy New Year, ${UI.esc(Store.state.name)}`)}${this.plate()}
+    return `${Gift.lanterns()}${this.title("नया साल मुबारक", "Happy New Year")}${this.plate()}
       <p class="gift-say">${say}</p><p class="gift-say"><b>${UI.esc(NEW_YEAR.from)}</b></p>
       <div class="gift-foot"><a href="#home" class="btn btn--gold btn--wide">Start 2027</a></div>`;
   },
