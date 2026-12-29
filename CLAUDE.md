@@ -81,12 +81,12 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 
 ## Presents
 
+- **New Year 2027** (`js/newyear.js`): a joke. Until midnight on 31 December a notice says dosas expire; on 1 and 2 January the balance looks empty; from 3 January a screen says it was a joke. `Rewards.balanceValue()` leaves out `Store.state.newYear.held` for those two days; earned and spent counters are never touched. Mihir previews at `#newyear/gone` and `#newyear/back`. After January the file can go.
 - **Christmas 2026** (`js/gift.js`): from 25 December, Home shows a present holding two dosas. Rohan keeps them, or spins double or nothing; after a win he can keep four or spin once more for eight. Losing either spin leaves him one dosa. It waits until he opens it.
 - **The server decides.** `gift_play` picks the result and stores it in `gift_plays`; the wheel only acts it out. The app passes how many spins it knows about, so a retry after a lost reply never spins again. The payout is recorded as `mangoPaid["gift:christmas-2026"]`.
 - **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
 - **Sharing it:** `christmas/` is the link Mihir sends. It has its own preview picture (`present.jpg`) and goes straight to `#gift`, so the main app link keeps its normal preview.
 
-- **New Year 2027** (`js/newyear.js`): a joke. Until midnight on 31 December a notice says dosas expire; on 1 and 2 January the balance looks empty; from 3 January a screen says it was a joke. `Rewards.balanceValue()` leaves out `Store.state.newYear.held` for those two days; earned and spent counters are never touched. Mihir previews at `#newyear/gone` and `#newyear/back`. After January the file can go.
 
 ## Tabs
 

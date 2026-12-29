@@ -27,6 +27,7 @@ const Store = {
       // the highest one already paid out so a word slipping back to "learning"
       // never takes a snack away or pays the same one twice.
       snacks: this.blankSnacks(),
+      newYear: {},    // which New Year screens he's seen, and what they hide (newyear.js)
       // Phase 3. Both are keyed by id and merged record by record on sync.
       articles: {},   // saved news articles, as the tutor returned them
       scenarios: {},  // Rohan's own Talk scenarios, plus practice stats for every scenario
@@ -37,7 +38,6 @@ const Store = {
       imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
       // Grammar clinic (clinic.js): gender boxes by noun, and recent attempts by point.
       clinic: { nouns: {}, items: {}, points: {} },
-      newYear: {},    // which New Year screens he's seen, and what they hide (newyear.js)
       t: 0
     };
   },
@@ -195,6 +195,7 @@ const Store = {
     out.days = Array.from(new Set([...(local.days || []), ...(remote.days || [])])).sort().slice(-400);
     if ((remote.settings?.t || 0) > (local.settings?.t || 0)) { out.settings = remote.settings; out.name = remote.name || out.name; }
     out.snacks = this.mergeSnacks(this.mergeSnacks(this.blankSnacks(), local.snacks), remote.snacks);
+    if (typeof NewYear !== "undefined") out.newYear = NewYear.merge(local.newYear, remote.newYear);
     out.articles = this.mergeById(local.articles, remote.articles);
     out.scenarios = this.mergeById(local.scenarios, remote.scenarios);
     out.episodes = this.mergeById(local.episodes, remote.episodes);
@@ -202,7 +203,6 @@ const Store = {
     // So an audit added on one phone isn't added again on another.
     out.imports = this.mergeById(local.imports, remote.imports);
     out.clinic = this.mergeClinic(local.clinic, remote.clinic);
-    if (typeof NewYear !== "undefined") out.newYear = NewYear.merge(local.newYear, remote.newYear);
     if (typeof Wotd !== "undefined") {
       out.wotd = Wotd.merge(local.wotd, remote.wotd);
       out.wotdHistory = Wotd.mergeHistory(local.wotdHistory, remote.wotdHistory);
