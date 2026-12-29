@@ -34,6 +34,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/ui.js` | `UI`: escaping, the script-help sheet, toasts, small render helpers |
 | `js/prizes.js` | `SNACKS` and `PRIZES`: what Rohan earns and what he can swap it for (Mihir edits this) |
 | `js/rewards.js` | `Rewards`: snack earning rules, balances, and redeeming prizes |
+| `js/newyear.js` | `NEW_YEAR` and `NewYear`: the New Year message (`#newyear`), see Presents |
 | `js/ideas.js` | `Ideas` (Rohan's requests and votes), `Admin` (Mihir's view of requests and prizes owed) and `Drafts` (AI-drafted sections Mihir edits and publishes) |
 | `js/ai.js` | `AI.call(action, payload)`: calls the `tutor` Edge Function (needs sign-in) |
 | `js/prior-learning.js` | `PRIOR_LEARNING` and `Prior`: words Rohan knows from his other lessons (his Vocabulary Audit), added once as known or learning, with their snacks marked as already paid |
@@ -46,7 +47,6 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/views.js` | `Views`: Home, Learn, Words, News, Talk, Treats, Ideas, Admin and Settings |
 | `js/welcome.js` | `WELCOME` (Mihir's birthday message and gift) and `Welcome`, the swipe-through tour shown on first launch or at `#birthday` |
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
-| `js/newyear.js` | `NEW_YEAR` and `NewYear`: the New Year message (`#newyear`), see Presents |
 | `js/groups.js` | `SECTION_GROUPS` and `Groups`: Home shows section groups, each opening `#group/<id>`. A new series must be added to a group here, or it shows under "New from Mihir" |
 | `js/clinic.js` | `Clinic`: the Grammar tab (`#clinic`), starting with noun gender (see below) |
 | `js/grammar-points.js` | `GRAMMAR_POINTS`: the other clinic topics (past and ने, present, future, linking words), built from the sentences in their sections |

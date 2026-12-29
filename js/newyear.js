@@ -102,7 +102,7 @@ const NewYear = {
 
   gone(v) {
     const say = v
-      ? "Unlucky Bob, 2026 is over so your prizes are expired now as you didn’t use them before the end of the year.<br><br>On the bright side, you can start earning new ones straight away."
+      ? `Unlucky Bob, 2026 is over so your prizes ${v >= 100 ? `<b>(${this.amount(v)})</b> ` : ""}are expired now as you didn’t use them before the end of the year.<br><br>On the bright side, you can start earning new ones straight away.`
       : "A new year and a fresh tiffin to fill.";
     return `${Gift.lanterns()}${this.title("नया साल मुबारक", "Happy New Year")}${this.plate()}
       <p class="gift-say">${say}</p><p class="gift-say"><b>${UI.esc(NEW_YEAR.from)}</b></p>
