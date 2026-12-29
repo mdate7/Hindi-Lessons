@@ -87,7 +87,6 @@ Spent snacks are the sum of the `redemptions` rows (the source of truth). The lo
 - **The chances are set in the `gifts` table, not in this repo.** It's public, so keep them out of code, migrations, PRs and commit messages.
 - **Sharing it:** `christmas/` is the link Mihir sends. It has its own preview picture (`present.jpg`) and goes straight to `#gift`, so the main app link keeps its normal preview.
 
-
 ## Tabs
 
 Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk (`#talk`), Read (`#news`) and Listen (`#listen`) as segments (`Views.mediaTabs`); the tab opens whichever he used last. Sections in the Grammar group (`js/groups.js`) show in the Grammar tab, not on Home.
