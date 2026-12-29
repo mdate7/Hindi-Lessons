@@ -27,6 +27,7 @@ const Store = {
       // the highest one already paid out so a word slipping back to "learning"
       // never takes a snack away or pays the same one twice.
       snacks: this.blankSnacks(),
+      newYear: {},    // which New Year screens he's seen, and what they hide (newyear.js)
       // Phase 3. Both are keyed by id and merged record by record on sync.
       articles: {},   // saved news articles, as the tutor returned them
       scenarios: {},  // Rohan's own Talk scenarios, plus practice stats for every scenario
@@ -194,6 +195,7 @@ const Store = {
     out.days = Array.from(new Set([...(local.days || []), ...(remote.days || [])])).sort().slice(-400);
     if ((remote.settings?.t || 0) > (local.settings?.t || 0)) { out.settings = remote.settings; out.name = remote.name || out.name; }
     out.snacks = this.mergeSnacks(this.mergeSnacks(this.blankSnacks(), local.snacks), remote.snacks);
+    if (typeof NewYear !== "undefined") out.newYear = NewYear.merge(local.newYear, remote.newYear);
     out.articles = this.mergeById(local.articles, remote.articles);
     out.scenarios = this.mergeById(local.scenarios, remote.scenarios);
     out.episodes = this.mergeById(local.episodes, remote.episodes);

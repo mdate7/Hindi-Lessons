@@ -11,6 +11,7 @@ const App = {
       case "home": return Views.home();
       case "welcome": case "birthday": return Welcome.render();
       case "gift": return Gift.render(r.arg);
+      case "newyear": return NewYear.render(r.arg);
       case "clinic": return Clinic.render(r.arg);
       case "section": return Views.sectionPage(r.arg);
       case "group": return Views.groupPage(r.arg);
@@ -36,6 +37,8 @@ const App = {
     const y = window.scrollY;
     // The birthday welcome shows once, the first time the app is opened.
     if (r.name === "home" && !Store.state.welcomed) { location.replace("#welcome"); return; }
+    NewYear.tick();
+    if (r.name === "home" && NewYear.due()) { location.replace("#newyear"); return; }
     const welcome = r.name === "welcome" || r.name === "birthday";
     document.body.classList.toggle("is-welcome", welcome);
     // The Practise tab opens on whichever of Talk, Read and Listen he used last.
@@ -463,6 +466,10 @@ const App = {
     Prior.apply();
     this.render();
     await Sync.init();
+    NewYear.ready = true;
+    this.render(true);
+    // The app is often left open in the background, so midnight can pass unnoticed.
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && this.route().name === "home") this.render(true); });
     if (Sync.user) {
       await LiveSections.refresh().catch((e) => console.warn("sections", e));
       this.render(true);
