@@ -15,6 +15,7 @@ const App = {
       case "clinic": return Clinic.render(r.arg);
       case "section": return Views.sectionPage(r.arg);
       case "group": return Views.groupPage(r.arg);
+      case "family": return Family.render(r.arg);
       case "learn": return Views.learnCard(r.arg);
       case "quiz": return Quiz.render();
       case "words": return Views.wordsPage(r.arg);
@@ -56,7 +57,7 @@ const App = {
     // A section in the Grammar group, and its cards, belong to the Grammar tab.
     const sec = (r.name === "section" || r.name === "learn") && Views.section(r.arg);
     const grammar = sec && Groups.of(sec).id === "grammar";
-    const tab = grammar ? "clinic" : { home: "home", group: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", clinic: "clinic", listen: "practise", talk: "practise", news: "practise", treats: "treats" }[r.name] || "home";
+    const tab = grammar ? "clinic" : { home: "home", group: "home", family: "home", section: "home", learn: "home", quiz: "home", settings: "home", ideas: "home", admin: "home", words: "words", clinic: "clinic", listen: "practise", talk: "practise", news: "practise", treats: "treats" }[r.name] || "home";
     document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
     window.scrollTo(0, keepScroll ? y : 0);
     if (r.name === "quiz") Quiz.afterRender();
@@ -65,6 +66,7 @@ const App = {
 
   // Inputs that need more than a click: search, forms and selects.
   wire() {
+    Family.wire();
     const search = document.getElementById("word-search");
     if (search) {
       search.addEventListener("input", () => {
@@ -139,6 +141,7 @@ const App = {
   },
 
   act(name, el) {
+    if (name.startsWith("family-")) { Family.act(name.slice(7), el); return; }
     switch (name) {
       case "review": {
         const due = Store.due().slice(0, 10);

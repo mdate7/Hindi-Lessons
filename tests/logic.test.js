@@ -571,6 +571,71 @@ test("new year: snacks are only hidden, new ones still show, and everything come
   } finally { Store.today = today; NewYear.ready = false; Store.load(); }
 });
 
+test("family: every relation has its word, a spot on a tree, and four fair options", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../js/family.js"), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
+  vm.runInContext(code, ctx, { filename: "js/family.js" });
+  const { Family } = ctx;
+  Store.state = Store.blank();
+  const keys = Family.keys();
+  assert.strictEqual(new Set(keys).size, keys.length, "a key is used twice");
+  assert.strictEqual(new Set(keys.map((k) => Family.rel(k).hi)).size, 67);
+  for (const k of keys) {
+    assert.ok(DICTIONARY.some((d) => d.hi === Family.rel(k).hi), k + " isn't in the dictionary");
+    assert.ok(Family.treeOf(k), k + " has nowhere to go on a tree");
+    for (let n = 0; n < 10; n++) {
+      const o = Family.options(k);
+      assert.strictEqual(new Set(o.map((x) => Family.rel(x).hi)).size, 4, k);
+      assert.ok(o.includes(k) && o.every((x) => Family.rel(x).sex === Family.rel(k).sex), k);
+      assert.ok(o.every((x) => x === k || !Family.accepts(k, x)), k + " is offered with another right answer");
+    }
+  }
+  for (const id of Object.keys(Family.TREES)) for (const k of Family.treeKeys(id)) assert.ok(Family.rel(k), "unknown key " + k);
+});
+
+test("family: people are saved, moved between phones, and stay removed", () => {
+  const { Family } = ctx;
+  Store.state = Store.blank();
+  const id = Family.save({ name: "  Test   Person ", rel: "phupha", say: "" });
+  assert.strictEqual(Family.people("phupha")[0].name, "Test Person");
+  const other = JSON.parse(JSON.stringify(Store.state));
+  assert.deepStrictEqual(plain(Family.slot("bhai|bhaiya")), ["bhai"], "an empty spot shows the first word");
+  const b = Family.save({ name: "B", rel: "bhaiya" });
+  assert.deepStrictEqual(plain(Family.slot("bhai|bhaiya")), ["bhaiya"]);
+  assert.deepStrictEqual(plain(Family.slot("?pardada")), []);
+  Family.remove(id);
+  Store.state.family[id].t += 5;
+  assert.ok(!JSON.stringify(Store.state.family[id]).includes("Test"), "the name goes too");
+  const m = Store.merge(other, Store.state);
+  assert.ok(m.family[id].deleted && m.family[b].name === "B");
+  Store.state = m;
+  Store.state.family.x = { id: "x", name: "Later", rel: "from-a-newer-version", added: 1, t: 1 };
+  assert.strictEqual(Family.people().length, 1, "an unknown relation is skipped, not lost");
+});
+
+test("family: who's who needs four relations, counts like a quiz, and pays a samosa", () => {
+  const { Family } = ctx;
+  Store.state = Store.blank();
+  ctx.UI = Object.assign({}, ctx.UI, { lookup: (hi) => DICTIONARY.find((d) => d.hi === hi) });
+  for (const [n, rel] of [["A", "dadi"], ["B", "bua"], ["C", "phupha"]]) Family.save({ name: n, rel });
+  assert.strictEqual(Family.start(), false);
+  Family.save({ name: "D", rel: "nani" });
+  assert.strictEqual(Family.start(), true);
+  assert.ok(Family.game.qs.every((q) => (q.key === "nani" ? q.opts : q.tree === "dad")), "a tree with one person on it asks for the word instead");
+  const first = Family.game.qs[0].key;
+  const wrong = first === "bua" ? "dadi" : "bua";
+  Family.answer(wrong);
+  Family.answer(first); // a second tap doesn't count
+  assert.strictEqual(Family.game.score, 0);
+  assert.strictEqual(Store.rec(Family.rel(first).hi).box, 1);
+  Family.next();
+  while (!Family.game.done) { Family.answer(Family.game.qs[Family.game.n].key); Family.next(); }
+  assert.strictEqual(Family.game.score, 3);
+  assert.strictEqual(Store.state.snacks.earned.samosa, 1);
+  assert.ok(Family.accepts("bhai", "bhaiya") && !Family.accepts("bhaiya", "bhai") && !Family.accepts("chacha", "taau"));
+  delete ctx.UI;
+  Store.load();
+});
+
 test("admin: Rohan's balance is what he earned minus his own redemptions", () => {
   const t = { user_id: "r", snacks: { v: 2, earned: { dosa: 3, mango: 2 }, spent: { dosa: 0 } } };
   Admin.redemptions = [{ user_id: "r", cost: { dosa: 1 } }, { user_id: "mihir", cost: { dosa: 5 } }];
