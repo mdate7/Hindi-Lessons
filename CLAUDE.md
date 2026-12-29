@@ -115,7 +115,7 @@ Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk 
 
 ## Family tree
 
-- Rohan's idea, Dec 2026; opens from both Family sections. He adds a name, says how they're related, picks the Hindi word, then sees them on a tree and can play who's who.
+- Rohan's idea, Dec 2026; opens from a card on Home and from both Family sections. He adds a name, says how they're related, picks the Hindi word, then sees them on a tree and can play who's who.
 - **No names or relations of real people in this repo.** They're only in `Store.state.family` (merged by id; a removal keeps a marker without the name). `Family.SUGGEST` offers a few names already used in the app, without saying how they're related.
 - `FAMILY_WORDS` holds the relations; `TREES` says where each one sits. A slot starting with `?` only shows once someone's there. Tests check that every relation has a dictionary entry, a place on a tree and four fair options.
 - **Every person has their own page** (`#family/<id>`) where a partner, children, siblings and cousins can be added, as far out as he likes. `Family.derive` works out who that makes them: a relation with its own spot, a borrowed word (`as`), or nothing. **Only add a borrowed word with a source**; otherwise the app says there's no checked word.

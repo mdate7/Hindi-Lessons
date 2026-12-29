@@ -66,6 +66,7 @@ const Views = {
         <div class="panel panel--teal">${review}</div>
         ${Clinic.homeCard()}
         ${carry}
+        ${Family.homeCard()}
         <div class="h-row"><h2 class="h-section">Sections</h2><a href="#ideas/section" class="small-link">+ Request one</a></div>
         <div class="tiles">${Groups.list().map(groupTile).join("")}</div>
         ${this.wotdCard()}
