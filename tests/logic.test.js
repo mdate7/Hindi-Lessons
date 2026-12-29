@@ -636,6 +636,74 @@ test("family: who's who needs four relations, counts like a quiz, and pays a sam
   Store.load();
 });
 
+test("family: partners, children, siblings and cousins at every level get the right word, or none", () => {
+  const { Family } = ctx;
+  Store.state = Store.blank();
+  const add = (name, rel) => Family.get(Family.save({ name, rel }));
+  const words = (p, link) => plain(Family.derive(p, link)).map((c) => c.rel || c.as);
+  const link = (p, l, name) => { const c = Family.derive(p, l)[0] || {}; return Family.get(Family.save({ name, rel: c.rel || "", as: c.as || "", of: p.id, link: l, sex: Family.linkInfo(l).sex })); };
+  const bua = add("B", "bua");
+  assert.deepStrictEqual(words(bua, "husband"), ["phupha"]);
+  assert.deepStrictEqual(words(bua, "son"), ["phuphera"]);
+  assert.deepStrictEqual(words(bua, "brother"), ["taau", "chacha"], "depends on age, so he's asked");
+  const dadi = add("G", "dadi");
+  assert.deepStrictEqual(words(dadi, "son"), ["pita", "taau", "chacha"]);
+  assert.deepStrictEqual(words(dadi, "sister"), ["dadi"]);
+  // Every relation's own answers are real relations of the right sex.
+  for (const k of Family.keys()) for (const l of ["husband", "wife", "son", "daughter", "brother", "sister", "cousin-m", "cousin-f"]) {
+    for (const c of Family.derive({ id: "t", rel: k }, l)) assert.strictEqual(Family.rel(c.rel || c.as).sex, Family.linkInfo(l).sex, k + " " + l);
+  }
+  // Further out: a cousin's family borrows words; past that there's no checked one.
+  const cousin = link(bua, "son", "C");
+  const wife = link(cousin, "wife", "W");
+  assert.deepStrictEqual([wife.rel, wife.as], ["", "bhabhi"]);
+  assert.deepStrictEqual(words(wife, "daughter"), ["bhateeji"], "through the wife is the same as through the cousin");
+  const girl = link(wife, "daughter", "D");
+  const boy = link(girl, "son", "S");
+  assert.deepStrictEqual([boy.rel, boy.as || ""], ["", ""]);
+  assert.strictEqual(Family.how(boy), "D’s son");
+  const names = (list) => plain(list.map((p) => p.name)).sort();
+  const k = Family.kin(cousin);
+  assert.deepStrictEqual([names(k.parents), names(k.partners), names(k.kids)], [["B"], ["W"], ["D"]]);
+  assert.strictEqual(Family.beyond(cousin.id), 3);
+  assert.strictEqual(Family.people("bhabhi").length, 0, "a cousin's wife isn't put in the brother's wife spot");
+  // Editing keeps the link; removing takes the people who hang off them.
+  Family.save({ id: wife.id, name: "Wife", rel: "", say: "x" });
+  assert.strictEqual(Family.get(wife.id).of, cousin.id);
+  Family.remove(cousin.id);
+  assert.deepStrictEqual(names(Family.everyone()), ["B", "G"]);
+});
+
+test("family map: everyone appears exactly once, nobody overlaps, whatever is missing", () => {
+  const { Family } = ctx;
+  const code = fs.readFileSync(path.join(__dirname, "../js/family-map.js"), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
+  vm.runInContext(code, ctx, { filename: "js/family-map.js" });
+  const { FamilyMap } = ctx;
+  let seed = 7;
+  const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n;
+  const links = ["husband", "wife", "son", "daughter", "brother", "sister", "cousin-m", "cousin-f"];
+  for (let round = 0; round < 200; round++) {
+    Store.state = Store.blank();
+    const keys = Family.keys();
+    for (let n = rnd(25) + 1; n; n--) {
+      const now = Family.everyone();
+      if (now.length && rnd(2)) {
+        const p = now[rnd(now.length)], l = links[rnd(8)], c = Family.derive(p, l);
+        const pick = c.length ? c[rnd(c.length)] : {};
+        Family.save({ name: "P" + n, rel: pick.rel || "", as: pick.as || "", of: p.id, link: l, sex: Family.linkInfo(l).sex });
+      } else Family.save({ name: "P" + n, rel: keys[rnd(keys.length)] });
+    }
+    const { nodes, lines, at } = FamilyMap.layout();
+    const real = nodes.filter((x) => !x.ghost && !x.you).map((x) => x.id).sort();
+    assert.deepStrictEqual(plain(real), plain(Family.everyone().map((p) => p.id).sort()), "round " + round);
+    assert.strictEqual(new Set(nodes.map((x) => x.id)).size, nodes.length);
+    for (const a of nodes) for (const b of nodes) if (a !== b && a.gen === b.gen) assert.ok(Math.abs(a.x - b.x) > 45, "overlap in round " + round);
+    lines.forEach((l) => [...l.from, ...l.to].forEach((id) => assert.ok(at[id], "a line to nobody")));
+    Family.everyone().forEach((p) => Family.kin(p));
+  }
+  Store.load();
+});
+
 test("admin: Rohan's balance is what he earned minus his own redemptions", () => {
   const t = { user_id: "r", snacks: { v: 2, earned: { dosa: 3, mango: 2 }, spent: { dosa: 0 } } };
   Admin.redemptions = [{ user_id: "r", cost: { dosa: 1 } }, { user_id: "mihir", cost: { dosa: 5 } }];

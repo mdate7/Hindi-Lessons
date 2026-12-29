@@ -49,6 +49,7 @@ A calm, Indian-themed Hindi learning app that Mihir is building for his brother 
 | `js/gift.js` | `GIFT` and `Gift`: Mihir's Christmas present, two dosas to keep or spin for at `#gift` (`#gift/preview` for Mihir) |
 | `js/groups.js` | `SECTION_GROUPS` and `Groups`: Home shows section groups, each opening `#group/<id>`. A new series must be added to a group here, or it shows under "New from Mihir" |
 | `js/family.js` | `FAMILY_WORDS` and `Family`: the family tree at `#family` (`/add`, `/words`, `/play`), see below |
+| `js/family-map.js` | `FamilyMap`: the whole family in one picture at `#family/all` |
 | `js/clinic.js` | `Clinic`: the Grammar tab (`#clinic`), starting with noun gender (see below) |
 | `js/grammar-points.js` | `GRAMMAR_POINTS`: the other clinic topics (past and ने, present, future, linking words), built from the sentences in their sections |
 | `js/noun-gender.js` | `NOUN_GENDER`: Rohan's 200 checked nouns with adjective phrases; `GENDER_ADJ` for swapping endings |
@@ -117,6 +118,9 @@ Home, Words, **Grammar** (`#clinic`), **Practise**, Treats. Practise holds Talk 
 - Rohan's idea, Dec 2026; opens from both Family sections. He adds a name, says how they're related, picks the Hindi word, then sees them on a tree and can play who's who.
 - **No names or relations of real people in this repo.** They're only in `Store.state.family` (merged by id; a removal keeps a marker without the name). `Family.SUGGEST` offers a few names already used in the app, without saying how they're related.
 - `FAMILY_WORDS` holds the relations; `TREES` says where each one sits. A slot starting with `?` only shows once someone's there. Tests check that every relation has a dictionary entry, a place on a tree and four fair options.
+- **Every person has their own page** (`#family/<id>`) where a partner, children, siblings and cousins can be added, as far out as he likes. `Family.derive` works out who that makes them: a relation with its own spot, a borrowed word (`as`), or nothing. **Only add a borrowed word with a source**; otherwise the app says there's no checked word.
+- `Family.kin` works out someone's family from links plus what the relations imply, and only when that can mean one person.
+- `FamilyMap.layout` must place everyone exactly once; a test tries 200 random families. Wide families are drawn sideways.
 - **`CLASH`** lists words that could both be right (भैया/भाई, जीजा/बहनोई), so they're never offered against each other.
 - Adding someone doesn't touch his words. Who's who does (`Store.answer`), and pays a samosa like any quiz. It needs four relations.
 - The rarer words are the "More family" topic in `js/wordbank.js`, left out of word of the day. Sources and doubts are in `family-words.md` in the claude.ai project. A younger brother's wife is left out until a fluent speaker confirms the word.
