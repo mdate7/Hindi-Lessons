@@ -61,6 +61,7 @@ const Views = {
       </header>
       <section class="screen">
         ${Sound.notes()}
+        ${NewYear.notice()}
         ${Gift.card()}
         <div class="panel panel--teal">${review}</div>
         ${Clinic.homeCard()}
@@ -366,13 +367,14 @@ const Views = {
     }
     const d = Rewards.balance("dosa");
     const ready = PRIZES.filter((p) => Rewards.canAfford(p)).pop();
-    const line = ready ? `<p class="tiffin-next"><b>${d} ${d === 1 ? "dosa" : "dosas"}:</b> enough for ${UI.esc(ready.title.charAt(0).toLowerCase() + ready.title.slice(1))}, or save up</p>` : "";
+    const line = ready ? `<p class="tiffin-next"><b>${d} ${d === 1 ? "dosa" : "dosas"}:</b> enough for ${UI.esc(ready.title.charAt(0).toLowerCase() + ready.title.slice(1))}${NewYear.phase() === "notice" ? "" : ", or save up"}</p>` : "";
     return `<a href="#treats" class="panel tiffin"><div class="h-row"><h2>Your tiffin</h2><span class="small-link">Prizes</span></div>${this.tiffinRow(32)}${line}${this.dosaBar()}</a>`;
   },
 
   treats() {
     if (Sync.user && !Rewards.redemptions) this.fetchOnce("redemptions", () => Rewards.loadRedemptions());
     const d = Rewards.balance("dosa");
+    const saving = !["notice", "gone"].includes(NewYear.phase());
     const earn = SNACKS.map((sn) => `<div class="earn-row">${UI.snack(sn.id, 34)}<span class="earn-mid"><b>${UI.esc(sn.name)}</b><br><small class="muted">${UI.esc(sn.how)}</small></span></div>`).join("");
     const prizes = PRIZES.map((p) => {
       const ok = Rewards.canAfford(p);
@@ -388,12 +390,13 @@ const Views = {
         <div class="list-row"><span class="list-mid"><b>${UI.esc(r.prize_title)}</b><br><small class="muted">${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></span>
         ${r.status === "fulfilled" ? `<span class="pill pill--known">${UI.icon("check")} Done</span>` : `<span class="pill pill--learning">On its way</span>`}</div>`).join("")}</div>`;
     }
-    return `<header class="hero hero--rani"><h1>Tiffin &amp; prizes</h1><p class="hero-sub">Snacks add up to dosas. Dosas buy real treats, and once a dosa’s spent it’s gone, so use it or save up.</p></header>
+    return `<header class="hero hero--rani"><h1>Tiffin &amp; prizes</h1><p class="hero-sub">Snacks add up to dosas. Dosas buy real treats, and once a dosa’s spent it’s gone, ${saving ? "so use it or save up" : "so choose wisely"}.</p></header>
       <section class="screen">
+        ${NewYear.notice()}
         <div class="panel tiffin">${this.tiffinRow(36)}${this.dosaBar()}</div>
         <h2 class="h-section">Prizes</h2>
         <div class="prizes">${prizes}</div>
-        <p class="muted small center">You have ${d} ${d === 1 ? "dosa" : "dosas"}. Saving up is always an option.</p>
+        <p class="muted small center">You have ${d} ${d === 1 ? "dosa" : "dosas"}.${saving ? " Saving up is always an option." : ""}</p>
         <h2 class="h-section">How snacks add up</h2>
         <div class="exchange" aria-label="5 samosas make a bhajiya, 5 bhajiyas make a mango, 4 mangoes make a dosa">
           <span>5 ${UI.snack("samosa", 22)}</span><span class="arrow">→</span><span>1 ${UI.snack("bhajiya", 22)}</span>
@@ -508,6 +511,8 @@ const Views = {
         <p class="muted small">To add words to the dictionary, ask Claude to put them in <code>js/wordbank.js</code>.</p>` : `<p class="muted">None yet.</p>`}
       <p class="muted small">To change what’s in the prize shop, edit <code>js/prizes.js</code>.</p>
       <a class="btn btn--ghost" href="#gift/preview">Preview the Christmas present</a>
+      <a class="btn btn--ghost" href="#newyear/gone">Preview the New Year message</a>
+      <a class="btn btn--ghost" href="#newyear/back">Preview the one after it</a>
     </section>`;
   },
 

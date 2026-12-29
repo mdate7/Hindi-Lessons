@@ -39,7 +39,8 @@ const UI = {
       || (typeof News !== "undefined" && News.lookup(hi))
       || (typeof Lookup !== "undefined" && Lookup.find(hi))
       || (typeof Listen !== "undefined" && Listen.lookup(hi))
-      || (typeof Gift !== "undefined" && Gift.lookup(hi)) || null;
+      || (typeof Gift !== "undefined" && Gift.lookup(hi))
+      || (typeof NewYear !== "undefined" && NewYear.lookup(hi)) || null;
   },
 
   // The script-help sheet: letter-by-letter breakdown, meaning, audio, and

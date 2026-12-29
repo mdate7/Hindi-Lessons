@@ -37,6 +37,7 @@ const Store = {
       imports: {},    // audits from Rohan's other lessons already added, by id (prior-learning.js)
       // Grammar clinic (clinic.js): gender boxes by noun, and recent attempts by point.
       clinic: { nouns: {}, items: {}, points: {} },
+      newYear: {},    // which New Year screens he's seen, and what they hide (newyear.js)
       t: 0
     };
   },
@@ -201,6 +202,7 @@ const Store = {
     // So an audit added on one phone isn't added again on another.
     out.imports = this.mergeById(local.imports, remote.imports);
     out.clinic = this.mergeClinic(local.clinic, remote.clinic);
+    if (typeof NewYear !== "undefined") out.newYear = NewYear.merge(local.newYear, remote.newYear);
     if (typeof Wotd !== "undefined") {
       out.wotd = Wotd.merge(local.wotd, remote.wotd);
       out.wotdHistory = Wotd.mergeHistory(local.wotdHistory, remote.wotdHistory);

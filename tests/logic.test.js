@@ -9,11 +9,11 @@ const vm = require("vm");
 
 const ctx = { console };
 vm.createContext(ctx);
-for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/noun-gender.js", "js/grammar-points.js", "js/clinic.js"]) {
+for (const f of ["js/data.js", "js/wordbank.js", "js/script-help.js", "js/speech.js", "js/store.js", "js/prizes.js", "js/rewards.js", "js/news.js", "js/talk.js", "js/words.js", "js/listen.js", "js/live-sections.js", "js/groups.js", "js/prior-learning.js", "js/quiz.js", "js/ideas.js", "js/gift.js", "js/newyear.js", "js/noun-gender.js", "js/grammar-points.js", "js/clinic.js"]) {
   const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/^const (\w+) =/gm, "var $1 =");
   vm.runInContext(code, ctx, { filename: f });
 }
-const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ, GRAMMAR_POINTS } = ctx;
+const { Store, Script, SECTIONS, ITEMS, DICTIONARY, Rewards, PRIZES, News, Talk, Wotd, WORD_BANK, Listen, Levels, LiveSections, Prior, PRIOR_LEARNING, Speech, Sound, Quiz, Admin, Gift, NewYear, Groups, SECTION_GROUPS, Clinic, NOUN_GENDER, GENDER_ADJ, GRAMMAR_POINTS } = ctx;
 const DAY = 864e5;
 let passed = 0;
 // Objects made inside the vm context have their own Array prototype, so
@@ -767,6 +767,38 @@ test("grammar topics: a set mixes gap-fills and meanings, and records against it
   assert.ok(Object.keys(merged.clinic.items).length === 5, "items sync");
   delete ctx.location; delete ctx.App;
   Store.load();
+});
+
+test("new year: snacks are only hidden, new ones still show, and everything comes back", () => {
+  const on = (m, d, h) => new Date(m === 12 ? 2026 : 2027, m - 1, d, h || 0).getTime();
+  assert.deepStrictEqual([on(12, 31, 23), on(1, 1), on(1, 2, 23), on(1, 3), on(2, 1)].map((t) => NewYear.phase(t)), ["notice", "gone", "gone", "back", "over"]);
+  Store.state = Store.blank();
+  Store.state.snacks.earned.dosa = 3;
+  const today = Store.today;
+  const at = (t) => { Store.today = (n) => today.call(Store, n || t); };
+  try {
+    at(on(12, 31, 23)); NewYear.ready = true; NewYear.tick();
+    assert.strictEqual(Rewards.balance("dosa"), 3);
+    assert.strictEqual(NewYear.due(), null);
+    at(on(1, 1));
+    assert.strictEqual(Rewards.balanceValue(), 0, "empty even before the first look");
+    NewYear.tick();
+    assert.strictEqual(NewYear.due(), "gone");
+    Rewards.quizFinished(5);
+    NewYear.tick();
+    assert.strictEqual(Rewards.balanceValue(), 1, "a samosa earned on the 1st shows");
+    assert.strictEqual(Rewards.realBalance(), 301);
+    assert.ok(!Rewards.canAfford(PRIZES[0]));
+    const other = Store.blank(); other.newYear = { at: 5, held: 300, goneSeen: true };
+    const m = Store.merge(Store.state, other).newYear;
+    assert.ok(m.at === 5 && m.goneSeen, "the earlier look wins, seen anywhere is seen");
+    at(on(1, 3));
+    assert.strictEqual(Rewards.balanceValue(), 301);
+    assert.strictEqual(Store.state.snacks.earned.dosa, 3);
+    assert.strictEqual(NewYear.due(), "back");
+    Store.state.newYear.backSeen = true;
+    assert.strictEqual(NewYear.due(), null);
+  } finally { Store.today = today; NewYear.ready = false; Store.load(); }
 });
 
 console.log(`\n${passed} tests passed`);

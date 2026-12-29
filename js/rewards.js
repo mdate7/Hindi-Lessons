@@ -16,7 +16,13 @@ const Rewards = {
 
   // Everything earned minus everything spent, in samosas. Rohan's snacks are
   // this one number shown in the biggest pieces possible.
-  balanceValue() { return Math.max(0, this.value(this.s().earned) - this.value(this.s().spent)); },
+  realBalance() { return Math.max(0, this.value(this.s().earned) - this.value(this.s().spent)); },
+
+  // What the app shows and lets him spend: everything, except over New Year (newyear.js).
+  balanceValue() {
+    const v = this.realBalance();
+    return typeof NewYear === "undefined" ? v : v - NewYear.hidden(v);
+  },
 
   // e.g. 237 → {dosa: 2, mango: 1, bhajiya: 2, samosa: 2}
   breakdown(v) {
