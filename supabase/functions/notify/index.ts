@@ -75,6 +75,12 @@ Deno.serve(async (req) => {
       html = `<h2>नमस्ते Mihir!</h2>
         <p>${esc(user.email)} answered:</p>
         <blockquote style="font-size:18px;border-left:4px solid #C2185B;margin:0;padding:4px 12px">${esc(row.body)}</blockquote>`;
+    } else if (row.kind === "report") {
+      subject = "Rohan flagged some Hindi in the app";
+      html = `<h2>नमस्ते Mihir!</h2>
+        <p>${esc(user.email)} thinks this doesn’t look right:</p>
+        <blockquote style="font-size:18px;border-left:4px solid #C2185B;margin:0;padding:4px 12px">${esc(row.body)}</blockquote>
+        <p>See all flags in the app (Settings → Mihir’s admin), where you can copy them for Claude to check and fix.</p>`;
     } else {
       subject = `New ${row.kind === "section" ? "section" : "feature"} request for Hindi Lessons`;
       html = `<h2>नमस्ते Mihir!</h2>

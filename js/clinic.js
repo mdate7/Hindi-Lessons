@@ -377,6 +377,7 @@ const Clinic = {
         ? `<span class="opt-hi" lang="hi">${UI.esc(o.hi)}</span>${roman && o.rom ? `<small>${UI.esc(o.rom)}</small>` : ""}`
         : `<span class="opt-en">${UI.esc(o.en)}</span>`}</button>`).join("")}</div>
       <p class="muted small center">Answers come at the end</p>
+      <div class="center">${Flags.button(q.say || ((q.stem ? q.stem + " " : "") + "(" + q.opts.map((o) => o.hi).join(" / ") + ")"), q.en || "", `grammar: ${s.title}`)}</div>
       <button type="button" class="btn btn--big" data-act="clinic-next" ${s.pick === null ? "disabled" : ""}>${s.n < total - 1 ? "Next" : "See how it went"}</button>
     </section>`;
   },
@@ -391,7 +392,7 @@ const Clinic = {
       ${s.missed.length ? `<h2 class="h-section">What you missed</h2><ul class="list ng-missed">${s.missed.map((m) => `
         <li><span class="ng-hi" lang="hi">${UI.esc(m.right)}</span>
           <span class="muted">${m.english ? `You chose “${UI.esc(m.yours)}”` : m.spot ? (m.yours === m.wrongWas ? "" : `You tapped ${hi(m.yours)}, which is right. The wrong one was ${hi(m.wrongWas)}.`) : `You chose ${hi(m.yours)}`}</span>
-          <span>${UI.esc(m.why)}</span></li>`).join("")}</ul>
+          <span>${UI.esc(m.why)}</span>${Flags.button(m.right, m.why, `grammar: ${s.title}`)}</li>`).join("")}</ul>
         <p class="muted small">These come back sooner. Your words themselves stay as they were.</p>` : `<p class="center">Nothing missed.</p>`}
       <div class="row row--stack"><button type="button" class="btn" data-act="clinic-start" data-n="${this.SIZES.includes(total) ? total : this.size}" data-p="${s.point}">Go again</button><a class="btn btn--ghost" href="#clinic">Done</a></div>
     </section>`;
