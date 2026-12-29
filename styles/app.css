@@ -497,6 +497,37 @@ button.ft-card { cursor: pointer; }
 .ft-card.is-married { background: var(--marigold-soft); }
 .ft-card.is-right { border-color: var(--ok); background: var(--ok-soft); }
 .ft-card.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
+a.ft-card { text-decoration: none; }
+[data-theme="dark"] a.ft-card { color: var(--text); }
+.ft-card.is-me { border-color: var(--rani); border-width: 3px; font-weight: 800; }
+.ft-more { position: absolute; top: -9px; right: -5px; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 10px; background: var(--peacock); color: var(--peacock-ink); }
+/* The whole family in one picture (js/family-map.js) */
+.fm-box { background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-lg); padding: 6px; overflow: auto; }
+.fm-box.is-big { max-height: 66vh; }
+.fm-who { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; }
+.fm-who .btn { flex: none; }
+.fm { display: block; width: 100%; max-height: 62vh; margin: 0 auto; cursor: pointer; }
+.fm-box.is-big .fm { max-height: none; }
+.fm-line { fill: none; stroke: var(--ft-line); stroke-width: 2; }
+.fm-line--dash { stroke-dasharray: 4 4; }
+.fm-node circle { fill: var(--surface); stroke: var(--ft-line); stroke-width: 2.5; }
+.fm-node text { font: 800 16px var(--font-display); fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+.fm-node .fm-small { font-size: 12px; }
+.fm-married circle { fill: var(--marigold-soft); }
+.fm-gap circle { stroke-dasharray: 4 4; }
+.fm-gap text { fill: var(--muted); font-weight: 600; }
+.fm-you circle { fill: var(--rani); stroke: var(--rani); }
+.fm-you text { fill: var(--rani-ink); }
+.fm-node.is-picked circle { stroke: var(--rani); stroke-width: 4; }
+.fm-names { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.fm-names a { color: var(--text); text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+[data-theme="dark"] .fm-names a { color: var(--text); }
+.fm-names b { color: var(--rani); min-width: 22px; }
+.ft-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ft-row .ft-card { width: 104px; }
+.ft-pair--wrap { flex-wrap: wrap; row-gap: 8px; }
+.family-word .hi-tap { font: 800 28px/1.2 var(--font-display); color: var(--rani); }
+.family-links { justify-content: space-between; }
 .ft-card--you { background: var(--rani); border-color: var(--rani); color: var(--rani-ink); font-weight: 700; }
 
 /* Section groups on Home (js/groups.js) */
