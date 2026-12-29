@@ -564,7 +564,9 @@ const Family = {
         const old = this.facts(this.get(F.pid)).find((x) => x.id === F.id);
         const use = name === "fact-use" && F.res;
         this.saveFact(F.pid, use ? { id: F.id, hi: F.res.hi, en: F.res.en } : { id: F.id, hi: F.text, en: old && old.hi === F.text ? old.en : "" });
-        this.fact = null; UI.closeSheet(); UI.toast("Saved"); App.render(true);
+        this.fact = null; UI.closeSheet(); UI.toast("Saved");
+        // Written from the tree: show it where it now lives.
+        if (location.hash === "#family/" + F.pid) App.render(true); else location.hash = "#family/" + F.pid;
         break;
       }
       case "spot": this.openSpot(el.dataset.v); break;
@@ -644,6 +646,13 @@ const Family = {
       ${n ? `<a class="btn btn--gold" href="#family">Open it</a>` : `<a class="btn btn--gold" href="#family/add">Start with one person</a><a class="small-link" href="#family">Look at the whole tree first</a>`}</div>`;
   },
 
+  // On Home: one line, so it doesn't add to the clutter.
+  homeCard() {
+    const n = this.everyone().length;
+    return `<a class="panel carry-on family-home" href="#family"><svg viewBox="0 0 48 40" aria-hidden="true"><path class="fa-tie" d="M14 9H34M24 9V20M10 31V20H38V31"/><circle class="g-gold" cx="14" cy="9" r="7"/><circle class="g-gold" cx="34" cy="9" r="7"/><circle class="g-rani" cx="10" cy="31" r="7"/><circle class="fa-spare" cx="38" cy="31" r="6"/></svg>
+      <span class="family-home-mid"><b>Your family tree</b><span class="muted small">${n ? `${n} ${n === 1 ? "person" : "people"} so far` : "Add your family and learn what to call them"}</span></span><span class="btn btn--sm btn--ghost">${n ? "Open" : "Start"}</span></a>`;
+  },
+
   art() {
     return `<svg class="family-art" viewBox="0 0 320 104" aria-hidden="true"><path class="fa-line" d="M156 18H164M160 18V70M50 70V52H270V70"/><rect class="g-gold" x="104" y="4" width="52" height="28" rx="8"/><rect class="g-gold" x="164" y="4" width="52" height="28" rx="8"/><rect class="fa-gap" x="20" y="70" width="60" height="30" rx="8"/><rect class="g-rani" x="130" y="70" width="60" height="30" rx="8"/><rect class="fa-gap" x="240" y="70" width="60" height="30" rx="8"/></svg>`;
   },
@@ -666,7 +675,7 @@ const Family = {
     const tab = (v, label, cur, act) => `<button type="button" class="seg-radio ${cur === v ? "is-on" : ""}" aria-pressed="${cur === v}" data-act="family-${act}" data-v="${v}">${label}</button>`;
     const n = this.playable().length;
     return `<section class="screen">
-      <div class="topbar">${this.back("#section/family", "Family")}</div>
+      <div class="topbar">${this.back("#home", "Home")}</div>
       <h1 class="page-title">${UI.esc(Store.state.name)}’s family</h1>
       <div class="segs segs--two segs--plain family-tabs">${tab("dad", "Dad’s", this.tab, "tab")}${tab("mum", "Mum’s", this.tab, "tab")}${tab("mine", "Mine", this.tab, "tab")}${tab("law", "In-laws", this.tab, "tab")}</div>
       ${this.tab === "law" ? `<div class="segs segs--two segs--plain">${tab("wife", "Wife’s family", this.law, "law")}${tab("husb", "Husband’s family", this.law, "law")}</div>` : ""}
@@ -675,7 +684,7 @@ const Family = {
       <div class="row"><a class="btn" href="#family/add">Add someone</a>${n >= this.MIN ? `<button type="button" class="btn btn--ghost" data-act="family-play">Play who’s who</button>` : ""}</div>
       ${this.everyone().length ? `<a class="btn btn--ghost" href="#family/all">See the whole family at once</a>` : ""}
       ${n >= this.MIN ? "" : `<p class="muted small">Add ${this.MIN - n} more ${this.MIN - n === 1 ? "relation" : "relations"} to play who’s who.</p>`}
-      ${this.people().length ? `<p class="muted small">Tap anyone to add their partner, children, brothers, sisters and cousins.</p>` : ""}
+      ${this.people().length ? `<p class="muted small">Tap anyone to write about them in Hindi, or to add their partner, children, brothers, sisters and cousins.</p>` : ""}
       <div class="row family-links">${this.everyone().length ? `<a class="small-link" href="#family/everyone">Everyone so far (${this.everyone().length})</a>` : ""}<a class="small-link" href="#family/words">See every family word</a></div>
     </section>`;
   },
@@ -710,8 +719,8 @@ const Family = {
   openSpot(key) {
     const r = this.rel(key);
     const rom = this.rom(key);
-    const list = this.people(key).map((p) => `<div class="list-row"><span class="list-mid"><b>${UI.esc(p.name)}</b>${p.say ? `<br><small class="muted">You say “${UI.esc(p.say)}”</small>` : ""}</span>
-      <a class="btn btn--sm" href="#family/${UI.esc(p.id)}">Their family</a></div>`).join("");
+    const list = this.people(key).map((p) => `<div class="spot-person"><p><b>${UI.esc(p.name)}</b>${p.say ? ` <small class="muted">You say “${UI.esc(p.say)}”</small>` : ""}</p>${this.facts(p).slice(-1).map((f) => `<p class="fact-hi">${UI.esc(f.hi)}</p>`).join("")}
+      <div class="row">${this.facts(p).length < this.FACTS ? `<button type="button" class="btn btn--sm" data-act="family-fact-new" data-id="${UI.esc(p.id)}">Write a sentence</button>` : ""}<a class="btn btn--sm btn--ghost" href="#family/${UI.esc(p.id)}">${UI.esc(p.name)}’s page</a></div></div>`).join("");
     UI.openSheet(`<div class="sheet-word">${UI.hi(r.hi)}</div>
       <p class="sheet-say">${rom ? `<b>${UI.esc(rom)}</b> · ` : ""}Your ${UI.esc(r.how)}${this.note(key)}</p>
       ${list ? `<div class="list family-people">${list}</div>` : ""}
